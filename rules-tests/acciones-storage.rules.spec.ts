@@ -9,7 +9,7 @@ let env: RulesTestEnvironment;
 const bytes = (n = 10) => new Uint8Array(n).fill(65);
 
 beforeAll(async () => {
-  env = await crearEntorno('demo-zoem-acciones-storage');
+  env = await crearEntorno('demo-zoem');
 });
 afterAll(async () => {
   await env.cleanup();

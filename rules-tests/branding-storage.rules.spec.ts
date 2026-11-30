@@ -12,7 +12,7 @@ const superStorage = () =>
   env.authenticatedContext('super', { isSuperUser: true }).storage();
 
 beforeAll(async () => {
-  env = await crearEntorno('demo-zoem-branding-storage');
+  env = await crearEntorno('demo-zoem');
 });
 afterAll(async () => {
   await env.cleanup();
