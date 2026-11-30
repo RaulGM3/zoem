@@ -242,6 +242,7 @@ export { validarQrFacturaRecibida } from './aeat/validarQrCallable';
 export { crearEmpresaAutoservicio, crearDespachoDemo, sembrarLlamadasDemo } from './autoservicio/crearEmpresa';
 export { sugerirPais } from './autoservicio/sugerirPais';
 export { expirarPruebas } from './autoservicio/expirarPruebas';
+export { solicitarPlan } from './autoservicio/solicitarPlan';
 
 // ─── Planes: derechos denormalizados, contadores de uso y cupo de IA (fase 3) ─
 export { sincronizarDerechos } from './planes/sincronizar';

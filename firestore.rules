@@ -941,6 +941,15 @@ service cloud.firestore {
     }
 
     // ====================================================================
+    // solicitudesPlan/{companyId}: peticiones de plan del cierre asistido. Las crea el callable
+    // `solicitarPlan` (Admin SDK). Llevan datos de contacto, así que desde el cliente solo el
+    // superusuario las lee y las marca como atendidas; nadie las crea ni las borra.
+    // ====================================================================
+    match /solicitudesPlan/{companyId} {
+      allow read, update: if isSuper();
+    }
+
+    // ====================================================================
     // Default: TODO lo no declarado queda DENEGADO (fail-closed).
     // Colecciones nuevas necesitan su propia regla explícita.
     // ====================================================================

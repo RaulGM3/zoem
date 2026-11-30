@@ -77,7 +77,7 @@ export async function notifyUsers(
       });
 
       if (sinPush || prefs?.['push'] === false) continue;
-      await sendPush(db, messaging, userId, titulo, cuerpo, route);
+      await enviarPush(db, messaging, userId, titulo, cuerpo, route);
     } catch (err) {
       logger.error('notifyUsers: fallo notificando al usuario', { userId, tipo, err });
     }
@@ -94,7 +94,8 @@ async function esDemo(db: NotifyDb, companyId: string): Promise<boolean> {
   }
 }
 
-async function sendPush(
+/** Push FCM a todos los dispositivos de un usuario (sin notificación in-app); limpia los tokens caducados. */
+export async function enviarPush(
   db: NotifyDb,
   messaging: NotifyMessaging,
   userId: string,

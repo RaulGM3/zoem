@@ -37,6 +37,8 @@ export function empresaAutoservicioDoc(alta: AltaEmpresa, ctx: ContextoAlta) {
     rubro: alta.rubro,
     ...(alta.especialidad ? { especialidad: alta.especialidad } : {}),
     zonaHoraria: alta.zonaHoraria,
+    // Tamaño del equipo declarado en el alta: además de elegir el plan de la prueba, ventas lo usa para priorizar.
+    ...(alta.personas ? { personas: alta.personas } : {}),
     email: ctx.email,
     isActive: true,
     status: 'active' as const,

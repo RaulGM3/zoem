@@ -17,6 +17,13 @@ describe('empresaAutoservicioDoc', () => {
     expect(d.esDemo).toBeUndefined();
   });
 
+  it('guarda el tamaño del equipo en la empresa (ventas lo ve); sin dato no escribe el campo', () => {
+    const alta = { nombre: 'García', tipoPersona: 'fisica' as const, pais: 'ES' as const, region: 'madrid', moneda: 'EUR', rubro: 'abogados' as const, zonaHoraria: 'Europe/Madrid' };
+    const ctx = { uid: 'u1', email: 'a@b.es', slug: 'g', ahora };
+    expect(empresaAutoservicioDoc({ ...alta, personas: '4-10' }, ctx)).toMatchObject({ personas: '4-10' });
+    expect('personas' in empresaAutoservicioDoc(alta, ctx)).toBe(false);
+  });
+
   it('la prueba arranca con el plan del tamaño del equipo', () => {
     const alta = { nombre: 'García', tipoPersona: 'fisica' as const, pais: 'ES' as const, region: 'madrid', moneda: 'EUR', rubro: 'abogados' as const, zonaHoraria: 'Europe/Madrid' };
     const ctx = { uid: 'u1', email: 'a@b.es', slug: 'g', ahora };
