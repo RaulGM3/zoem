@@ -10,6 +10,7 @@ import {
   ChevronUp,
   ArrowLeft,
 } from 'lucide-angular';
+import { esBloqueoDePlan, mensajeDeError } from '../../../../core/agent/errores-ia';
 import { AlmacenamientoCupoService } from '../../../../core/planes/almacenamiento-cupo.service';
 import { OverlayShellComponent } from '../../../../shared/components/overlay-shell/overlay-shell';
 import { DocExtractionService } from '../../../../core/services/doc-extraction.service';
@@ -111,7 +112,9 @@ export class NuevaPlantillaDrawerComponent {
       this.variables.set(variables);
       this.step.set('revision');
     } catch (err) {
-      this.errorMessage.set(err instanceof Error ? err.message : 'Error inesperado al analizar el documento.');
+      // Un bloqueo del plan (cupo de IA, solo lectura) tiene su propio texto para el usuario.
+      const mensaje = esBloqueoDePlan(err) ? mensajeDeError(err) : err instanceof Error ? err.message : null;
+      this.errorMessage.set(mensaje ?? 'Error inesperado al analizar el documento.');
       this.step.set('error');
     }
   }
