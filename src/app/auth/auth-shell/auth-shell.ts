@@ -64,7 +64,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
             </span>
             <span class="auth-sample-badge">alta</span>
           </div>
-          <p class="auth-trial">14 días con todo desbloqueado · Después, plan gratuito</p>
+          <p class="auth-trial">Prueba gratis de 14 días con todas las funciones</p>
         </div>
       </aside>
 

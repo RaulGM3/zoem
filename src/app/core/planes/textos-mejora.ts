@@ -35,7 +35,7 @@ const TEXTOS: Partial<Record<Funcion, TextoMejora>> = {
   ia: {
     titulo: 'IA del despacho',
     descripcion: 'Has agotado el cupo mensual de IA de tu plan. Se renueva cada mes.',
-    beneficios: ['Más mensajes de IA al mes', 'Agente IA y Recepción IA', 'Dictado, extracción de documentos y redacción'],
+    beneficios: ['Más mensajes de IA al mes', 'Planes con más capacidad para equipos más grandes', 'Dictado, extracción de documentos y redacción'],
   },
   documentos: {
     titulo: 'Almacenamiento de documentos',
@@ -55,9 +55,9 @@ const TEXTOS: Partial<Record<Funcion, TextoMejora>> = {
 };
 
 const GENERICO: TextoMejora = {
-  titulo: 'Función de pago',
+  titulo: 'Función no incluida',
   descripcion: 'Esta función no está incluida en tu plan actual.',
-  beneficios: ['Mejora tu plan para desbloquearla'],
+  beneficios: ['Elige un plan que la incluya'],
 };
 
 export function textosMejora(f: Funcion): TextoMejora {

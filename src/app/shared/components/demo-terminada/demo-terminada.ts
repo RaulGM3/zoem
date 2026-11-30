@@ -25,7 +25,7 @@ import { CompanyService } from '../../../core/services/company.service';
         </h1>
         <p class="text-sm" style="color:var(--text-body)">
           Han pasado los 14 días de prueba. Los datos de ejemplo se conservan, pero ya no se puede añadir ni cambiar nada.
-          Elige un plan para seguir trabajando con todo desbloqueado.
+          Elige un plan para seguir trabajando.
         </p>
       </div>
       <div class="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:justify-center">

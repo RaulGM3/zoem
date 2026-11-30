@@ -209,11 +209,11 @@ describe('DemoLayoutComponent (insignia de plan)', () => {
     expect(bloqueados).toEqual(['Agente IA', 'Facturación', 'Recepción IA', 'Tesorería']);
   });
 
-  it('la insignia Pro es accesible (aria-label) y el item sigue siendo enlace', () => {
+  it('la insignia de bloqueo es accesible (aria-label) y el item sigue siendo enlace', () => {
     const f = montar(restringida);
     const link = (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[href="/tesoreria"]')!;
-    expect(link.getAttribute('aria-label')).toBe('Tesorería, disponible en plan Pro');
-    expect(link.textContent).toContain('Pro');
+    expect(link.getAttribute('aria-label')).toBe('Tesorería, no incluida en tu plan');
+    expect(link.textContent).toContain('Bloqueado');
   });
 
   it('empresa legada (sin suscripcion): nada bloqueado', () => {

@@ -22,8 +22,8 @@
         <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
         Invitar usuario
         @if (invitarBloqueado()) {
-          <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold" aria-hidden="true">Pro</span>
-          <span class="sr-only">(disponible en plan Pro)</span>
+          <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold" aria-hidden="true">Bloqueado</span>
+          <span class="sr-only">(no incluido en tu plan)</span>
         }
       </button>
     }
@@ -246,8 +246,8 @@
                 <lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5" />
                 Crear rol
                 @if (crearRolBloqueado()) {
-                  <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold" aria-hidden="true">Pro</span>
-                  <span class="sr-only">(disponible en plan Pro)</span>
+                  <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold" aria-hidden="true">Bloqueado</span>
+                  <span class="sr-only">(no incluido en tu plan)</span>
                 }
               </button>
             </div>

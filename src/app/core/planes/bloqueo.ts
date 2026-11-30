@@ -1,15 +1,15 @@
 import type { Derechos, Funcion, Limite, Suscripcion } from './catalogo';
-import { soloLectura } from './derechos';
+import { demoVencida, soloLectura } from './derechos';
 
 /**
  * Clasificador PURO: ¿este error de escritura se debe al plan? Un `permission-denied` solo es ambiguo
- * (rol, cupo, función de pago, demo terminada), así que se decide mirando el estado ya cargado en el
+ * (rol, cupo, función quitada, solo lectura), así que se decide mirando el estado ya cargado en el
  * cliente (derechos, contadores, demo). Si no es cosa del plan devuelve `null` y el error se muestra como siempre.
  */
-export type RecursoBloqueo = Limite | Funcion | 'demo';
+export type RecursoBloqueo = Limite | Funcion | 'demo' | 'suscripcion';
 
 export interface MotivoBloqueo {
-  tipo: 'cupo' | 'funcion' | 'demoTerminada';
+  tipo: 'cupo' | 'funcion' | 'demoTerminada' | 'soloLectura';
   recurso: RecursoBloqueo;
   usado?: number;
   limite?: number;
@@ -29,6 +29,11 @@ export interface EstadoPlanBloqueo {
 }
 
 const CODIGOS_PERMISO = new Set(['permission-denied', 'unauthorized']);
+
+/** Motivo de un bloqueo por solo lectura: la demo terminada tiene su propio texto; el resto es la suscripción. */
+export function motivoSoloLectura(s: Suscripcion | null, ahora: Date): MotivoBloqueo {
+  return demoVencida(s, ahora) ? { tipo: 'demoTerminada', recurso: 'demo' } : { tipo: 'soloLectura', recurso: 'suscripcion' };
+}
 
 function codigo(error: unknown): string | null {
   const raw = (error as { code?: unknown } | null)?.code;
@@ -62,7 +67,7 @@ export function motivoBloqueoPlan(
 
   if (code === null || !CODIGOS_PERMISO.has(code)) return null;
 
-  if (soloLectura(plan.suscripcion, ahora)) return { tipo: 'demoTerminada', recurso: 'demo' };
+  if (soloLectura(plan.suscripcion, ahora)) return motivoSoloLectura(plan.suscripcion, ahora);
 
   if (contexto.funcion && plan.derechos.funciones[contexto.funcion] !== true) {
     return { tipo: 'funcion', recurso: contexto.funcion };

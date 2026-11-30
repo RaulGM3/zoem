@@ -14,6 +14,7 @@ describe('AlmacenamientoCupoService', () => {
   let usadoBytes = 0;
   let limite = 500;
   let soloLectura = false;
+  let demoVencida = false;
   let superUser = false;
 
   const svc = () => TestBed.inject(AlmacenamientoCupoService);
@@ -23,12 +24,13 @@ describe('AlmacenamientoCupoService', () => {
     usadoBytes = 0;
     limite = 500;
     soloLectura = false;
+    demoVencida = false;
     superUser = false;
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: MejoraPlanService, useValue: { abrirPorBloqueo } },
-        { provide: PlanService, useValue: { limite: () => limite, soloLectura: () => soloLectura } },
+        { provide: PlanService, useValue: { limite: () => limite, soloLectura: () => soloLectura, demoVencida: () => demoVencida } },
         { provide: UsoService, useValue: { usadoBytes: () => usadoBytes } },
         { provide: PermissionService, useValue: { isSuperUser: () => superUser } },
       ],
@@ -89,8 +91,15 @@ describe('AlmacenamientoCupoService', () => {
 
     it('demo terminada (solo lectura): modal de demo terminada', () => {
       soloLectura = true;
+      demoVencida = true;
       expect(svc().puedeSubir()).toBe(false);
       expect(abrirPorBloqueo).toHaveBeenCalledWith({ tipo: 'demoTerminada', recurso: 'demo' });
+    });
+
+    it('suscripción caducada (solo lectura): modal de solo lectura, no el de la demo', () => {
+      soloLectura = true;
+      expect(svc().puedeSubir()).toBe(false);
+      expect(abrirPorBloqueo).toHaveBeenCalledWith({ tipo: 'soloLectura', recurso: 'suscripcion' });
     });
 
     it('plan ilimitado y superusuario siempre pueden', () => {

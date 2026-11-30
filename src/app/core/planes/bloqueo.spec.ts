@@ -62,6 +62,12 @@ describe('motivoBloqueoPlan · demo terminada', () => {
   it('tiene prioridad sobre función y cupo', () => {
     expect(clasificar(denegado, { funcion: 'tesoreria', limite: 'casosActivos' }, demoVencida, { casosActivos: 99 })?.tipo).toBe('demoTerminada');
   });
+  it('suscripción caducada (no demo) => soloLectura, con prioridad sobre función y cupo', () => {
+    for (const s of [sus({ plan: 'equipo', estado: 'vencida', ajustes: undefined }), sus({ estado: 'prueba', periodoFin: new Date('2026-10-01T00:00:00Z') })]) {
+      expect(clasificar(denegado, { funcion: 'tesoreria', limite: 'casosActivos' }, s, { casosActivos: 99 }))
+        .toEqual({ tipo: 'soloLectura', recurso: 'suscripcion' });
+    }
+  });
   it('demo vigente no es demoTerminada', () => {
     const vigente = sus({ plan: 'demo', periodoFin: new Date('2026-10-20T00:00:00Z') });
     expect(clasificar(denegado, {}, vigente)).toBeNull();

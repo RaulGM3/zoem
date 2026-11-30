@@ -122,7 +122,7 @@ export class AccionEjecutarComponent implements OnInit {
     return clavesFaltantes([v.asunto, v.cuerpo], {});
   });
 
-  /** Cupo mensual de ejecuciones (free: 15/mes). Cada "Preparar" crea un registro que cuenta; las rules lo hacen cumplir. */
+  /** Cupo mensual de ejecuciones (si el plan lo limita). Cada "Preparar" crea un registro que cuenta; las rules lo hacen cumplir. */
   protected readonly usadas = computed(() => this.uso.usado('accionesMes'));
   protected readonly limiteMes = computed(() => this.plan.limite('accionesMes'));
   private readonly cupoAgotado = computed(() => estadoCupo(this.usadas(), this.limiteMes()) === 'agotado');

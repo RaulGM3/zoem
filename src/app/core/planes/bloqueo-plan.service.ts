@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { CompanyService } from '../services/company.service';
-import { motivoBloqueoPlan, type ContextoBloqueo, type EstadoPlanBloqueo, type MotivoBloqueo } from './bloqueo';
+import { motivoBloqueoPlan, motivoSoloLectura, type ContextoBloqueo, type EstadoPlanBloqueo, type MotivoBloqueo } from './bloqueo';
 import type { Limite } from './catalogo';
 import { funcionDeRuta, soloLectura } from './derechos';
 import { MejoraPlanService } from './mejora-plan.service';
@@ -20,7 +20,7 @@ export class BloqueoPlanService {
   private readonly router = inject(Router);
   private readonly company = inject(CompanyService);
 
-  /** Función de pago de la página actual (`/tesoreria/...` => tesoreria). */
+  /** Función de la página actual (`/tesoreria/...` => tesoreria). */
   private funcionDeLaPagina(): ContextoBloqueo['funcion'] {
     const segmento = this.router.url.split(/[?#]/)[0].split('/')[1];
     return segmento ? (funcionDeRuta(`/${segmento}`) ?? undefined) : undefined;
@@ -47,7 +47,7 @@ export class BloqueoPlanService {
     const { derechos, suscripcion } = this.estado();
     let motivo: MotivoBloqueo | null = null;
     if (soloLectura(suscripcion, this.plan.ahora())) {
-      motivo = { tipo: 'demoTerminada', recurso: 'demo' };
+      motivo = motivoSoloLectura(suscripcion, this.plan.ahora());
     } else {
       const tope = derechos.limites[limite];
       const usado = this.uso.usado(limite);

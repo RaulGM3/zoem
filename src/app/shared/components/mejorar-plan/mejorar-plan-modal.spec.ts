@@ -67,13 +67,13 @@ describe('MejorarPlanModalComponent', () => {
     }
     const cupo = { tipo: 'cupo', recurso: 'casosActivos', usado: 50, limite: 50 };
 
-    it('muestra el titular de la causa, el medidor, "Hazte PRO" y "Ahora no"', async () => {
+    it('muestra el titular de la causa, el medidor, "Elegir plan" y "Ahora no"', async () => {
       const f = await conMotivo(cupo);
       const el = f.nativeElement as HTMLElement;
       expect(el.querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Has usado tus 50 casos del plan Esencial');
       expect(el.querySelector('app-cupo')).not.toBeNull();
       const botones = Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim());
-      expect(botones).toContain('Hazte PRO');
+      expect(botones).toContain('Elegir plan');
       expect(botones).toContain('Ahora no');
     });
     it('el titular es enfocable (tabindex -1) y recibe el foco', async () => {
@@ -82,19 +82,19 @@ describe('MejorarPlanModalComponent', () => {
       expect(h.getAttribute('tabindex')).toBe('-1');
       expect(document.activeElement).toBe(h);
     });
-    it('"Hazte PRO" emite solicitar(siguiente plan) y "Ahora no" cierra', async () => {
+    it('"Elegir plan" emite solicitar(siguiente plan) y "Ahora no" cierra', async () => {
       const f = await conMotivo(cupo);
       const el = f.nativeElement as HTMLElement;
       const eventos: string[] = [];
       f.componentInstance.solicitar.subscribe((p) => eventos.push(`solicitar:${p}`));
       f.componentInstance.closed.subscribe(() => eventos.push('closed'));
-      (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Hazte PRO') as HTMLButtonElement).click();
+      (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Elegir plan') as HTMLButtonElement).click();
       (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Ahora no') as HTMLButtonElement).click();
       expect(eventos).toEqual(['solicitar:equipo', 'closed']);
     });
     it('función y demo terminada: sin medidor', async () => {
       const a = await conMotivo({ tipo: 'funcion', recurso: 'tesoreria' });
-      expect((a.nativeElement as HTMLElement).querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Esta función está en el plan Pro');
+      expect((a.nativeElement as HTMLElement).querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Esta función no está incluida en tu plan');
       expect((a.nativeElement as HTMLElement).querySelector('app-cupo')).toBeNull();
       const b = await conMotivo({ tipo: 'demoTerminada', recurso: 'demo' });
       expect((b.nativeElement as HTMLElement).querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Tu despacho de ejemplo terminó');

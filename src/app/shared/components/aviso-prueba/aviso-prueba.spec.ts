@@ -67,9 +67,9 @@ describe('AvisoPruebaComponent', () => {
     expect(el(render()).querySelector('[role="status"]')).toBeNull();
   });
 
-  it('"Mejorar plan" abre el modal de mejora', () => {
+  it('"Elegir plan" abre el modal de mejora', () => {
     const f = render();
-    (Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.includes('Mejorar plan')) as HTMLButtonElement).click();
+    (Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.includes('Elegir plan')) as HTMLButtonElement).click();
     expect(abrir).toHaveBeenCalled();
   });
 

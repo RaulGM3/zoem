@@ -25,11 +25,13 @@ function renovacion(ahora: Date, zona: string): string {
   return new Intl.DateTimeFormat('es', { timeZone: zona, day: 'numeric', month: 'long' }).format(fin);
 }
 
+/** MB binarios (como el catálogo): 1024 MB = 1 GB, 1024 GB = 1 TB. */
 function almacenamiento(mb: number): string {
-  return mb >= 1000 && mb % 1000 === 0 ? `${mb / 1000} GB` : `${mb} MB`;
+  if (mb >= 1_048_576 && mb % 1_048_576 === 0) return `${mb / 1_048_576} TB`;
+  return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;
 }
 
-const CTA = 'Hazte PRO';
+const CTA = 'Elegir plan';
 const CTA_SECUNDARIA = 'Ahora no';
 
 /** Copy del modal de mejora según la causa del bloqueo. */
@@ -48,10 +50,17 @@ export function textosBloqueo(m: MotivoBloqueo, c: ContextoTextoBloqueo): TextoB
       descripcion: 'Tus datos de ejemplo se conservan en solo lectura. Crea o mejora tu despacho para seguir trabajando.',
     };
   }
+  if (m.tipo === 'soloLectura') {
+    return {
+      ...base,
+      titulo: 'Tu despacho está en solo lectura',
+      descripcion: 'Tu prueba o tu suscripción terminó. Tus datos se conservan y puedes consultarlos; elige un plan para volver a editar.',
+    };
+  }
   if (m.tipo === 'funcion') {
     return {
       ...base,
-      titulo: 'Esta función está en el plan Pro',
+      titulo: 'Esta función no está incluida en tu plan',
       descripcion: textosMejora(m.recurso as Parameters<typeof textosMejora>[0]).descripcion,
     };
   }

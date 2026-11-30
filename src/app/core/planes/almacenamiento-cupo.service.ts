@@ -23,7 +23,7 @@ export class CupoAlmacenamientoError extends Error {
  * Pre-checks de UX de la cuota de almacenamiento. NUNCA borran ni ocultan nada: estar por encima del cupo
  * (p. ej. tras bajar de plan) solo impide subir archivos NUEVOS; lo ya subido sigue intacto y accesible.
  *
- *  1. `puedeSubir()`: antes de abrir el selector de archivos / aceptar un drop. Cupo agotado => modal "Hazte PRO".
+ *  1. `puedeSubir()`: antes de abrir el selector de archivos / aceptar un drop. Cupo agotado => modal de mejora.
  *  2. `admitir(archivos)`: al elegir los archivos; los que no caben no se suben y el modal dice cuánto queda.
  *  3. `asegurar(bytes)`: último recurso dentro de los servicios de subida (lanza).
  *
@@ -45,11 +45,13 @@ export class AlmacenamientoCupoService {
     return Math.ceil(this.uso.usadoBytes() / MB);
   }
 
-  /** `false` (y modal) si no se puede subir NADA: demo terminada o cupo ya agotado. Llamar antes de abrir el selector. */
+  /** `false` (y modal) si no se puede subir NADA: solo lectura o cupo ya agotado. Llamar antes de abrir el selector. */
   puedeSubir(): boolean {
     if (this.permisos.isSuperUser()) return true;
     if (this.plan.soloLectura()) {
-      this.mejora.abrirPorBloqueo({ tipo: 'demoTerminada', recurso: 'demo' });
+      this.mejora.abrirPorBloqueo(
+        this.plan.demoVencida() ? { tipo: 'demoTerminada', recurso: 'demo' } : { tipo: 'soloLectura', recurso: 'suscripcion' },
+      );
       return false;
     }
     if (!this.limiteFinito) return true;

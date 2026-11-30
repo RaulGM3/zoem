@@ -50,13 +50,13 @@
                 style="color:var(--text-body)"
                 [class.justify-center]="sidebarCollapsed()"
                 [title]="sidebarCollapsed() ? item.name : ''"
-                [attr.aria-label]="item.bloqueado ? item.name + ', disponible en plan Pro' : null"
+                [attr.aria-label]="item.bloqueado ? item.name + ', no incluida en tu plan' : null"
               >
                 <lucide-icon [img]="item.icon" size="18" class="shrink-0"></lucide-icon>
                 @if (!sidebarCollapsed()) {
                   <span class="whitespace-nowrap">{{ item.name }}</span>
                   @if (item.bloqueado) {
-                    <span class="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold" [class]="getBadgeClass('Pro')" aria-hidden="true">Pro</span>
+                    <span class="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold" [class]="getBadgeClass('Pro')" aria-hidden="true">Bloqueado</span>
                   } @else if (item.badge) {
                     <span class="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold" [class]="getBadgeClass(item.badge)">
                       {{ item.badge }}
@@ -286,13 +286,13 @@
                     routerLinkActive="nav-item-active"
                     class="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150"
                     style="color:var(--text-body)"
-                    [attr.aria-label]="item.bloqueado ? item.name + ', disponible en plan Pro' : null"
+                    [attr.aria-label]="item.bloqueado ? item.name + ', no incluida en tu plan' : null"
                     (click)="sidebarOpen.set(false)"
                   >
                     <lucide-icon [img]="item.icon" size="18"></lucide-icon>
                     {{ item.name }}
                     @if (item.bloqueado) {
-                      <span class="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold" [class]="getBadgeClass('Pro')" aria-hidden="true">Pro</span>
+                      <span class="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold" [class]="getBadgeClass('Pro')" aria-hidden="true">Bloqueado</span>
                     }
                   </a>
                 }
