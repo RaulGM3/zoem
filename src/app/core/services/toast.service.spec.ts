@@ -108,6 +108,8 @@ describe('ToastService.run (envoltura con reintento)', () => {
 
       expect(action).not.toHaveBeenCalled(); // clave: no se encola la escritura
       expect(result).toBeUndefined();
+      // The device being offline is not an app bug: nothing goes to app_errors.
+      expect(TestBed.inject(ErrorService).log).not.toHaveBeenCalled();
       const err = toast.toasts().find((t) => t.type === 'error');
       expect(err?.message.toLowerCase()).toContain('conexión');
       expect(typeof err?.retry).toBe('function');

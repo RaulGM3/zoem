@@ -115,10 +115,10 @@ export class ToastService {
     // Offline: NO lanzamos la escritura. Firestore la encolaría sin rechazar
     // (promesa eterna → spinner colgado) y al reintentar se duplicaría. Mejor
     // avisar de una y dejar reintentar cuando vuelva la conexión.
+    // No se registra en app_errors: estar sin red no es un fallo de la app, y
+    // cada "Reintentar" offline encolaba otro log que llegaba de golpe al reconectar.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      const offErr = offlineError();
-      void this.errorService.log(offErr, opts.context);
-      this.fromError(offErr, {
+      this.fromError(offlineError(), {
         title: opts.errorTitle,
         retry: () => void this.run(action, opts),
       });
