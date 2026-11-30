@@ -20,9 +20,9 @@ Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. T
 
 - [x] T1 · S1, S2 · inline · Phase 1: catalog + pure derechos (both copies) + sincronia.spec, plus the minimum consumer changes needed to compile (PlanId users).
 - [x] T2 · S3 · inline · Phase 2: server + rules (suscripcion.ts, expirarPruebas, validar/construir/crearEmpresa, derechosDoc, rules-tests).
-- [ ] T3 · S4, S5 · inline · Phase 3: minutes trigger + history trim.
-- [ ] T4 · S6 · inline · Phase 4: UI (bienvenida, textos-mejora/bloqueo, aviso-prueba, superuser companies).
-- [ ] T5 · S7 · inline · Phase 5: scripts/backfill-plan-tier.mjs + lib.
+- [x] T3 · S4, S5 · inline · Phase 3: minutes trigger + history trim.
+- [x] T4 · S6 · inline · Phase 4: UI (bienvenida, textos-mejora/bloqueo, aviso-prueba, superuser companies).
+- [x] T5 · S7 · inline · Phase 5: scripts/backfill-plan-tier.mjs + lib.
 
 ## Log
 
@@ -45,3 +45,16 @@ Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. T
   - suscripcionInicial(ahora, plan) uses origen 'autoservicio' (OrigenSuscripcion 'free' is removed; old docs keep 'free', which nothing reads).
   - expirar() was already fixed in T1. The rules logic is unchanged (only a comment).
   - Checks: functions 637/637 + tsc, rules 149/149, app planes specs 184/184, tsc app + spec clean.
+- L9 Commits: T2 bafaf8a; T3 c7407cb (seconds counter) + f086a4a (history trim); T4 03ab1a5 (bienvenida team size) + a92cf52 (read-only prompt, copy, binary GB/TB, "Bloqueado" badge). All checks green: app 3016/3016, functions 644/644, rules 149/149.
+- L10 T5 assumptions (S7 does not cover them):
+  - Without suscripcion, a legacy `plan:'enterprise'` becomes firma, matching `suscripcionLegada`; everything else becomes equipo.
+  - Stored plan `free` (or anything unknown) becomes equipo, matching `normalizarPlan`.
+  - origen 'free' becomes 'autoservicio'.
+  - `planAnterior` is stored under `suscripcion.planAnterior` (null when there was no legacy plan).
+- L11 T5 evidence: Firestore emulator e2e with 6 seeded companies. The dry-run listed 5 changes. The real run updated 5 and the second run updated 0. The already-valid company was untouched and estado was preserved. Spec functions/src/planes/backfill-plan.spec.ts 6/6. Note: firebase-admin only exists in functions/node_modules, so the scripts must run with it resolvable (the same is true of backfill-pais-moneda).
+- L12 T5 independent verifier: S7 met, data safe, no blockers. It ran 807 seeded companies (pages of 400/400/7): 806 updated, then 0. Advisories applied:
+  - PLANES_VIGENTES is pinned to the catalog by a spec.
+  - A non-map suscripcion (array or string) is replaced whole, with its previous value kept as JSON in planAnterior.
+  - The dry-run labels are clearer.
+  - The header now says the script must run only AFTER deploying the new Functions.
+  - Noted: on legacy companies it switches on plan caps for the first time (via sincronizarDerechos); caps only gate NEW writes and uploads, never reads.
