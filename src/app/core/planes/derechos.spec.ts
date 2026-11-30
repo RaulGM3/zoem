@@ -7,6 +7,7 @@ import {
   funcionDeModulo,
   funcionDeRuta,
   limiteDe,
+  normalizarPlan,
   soloLectura,
   suscripcionLegada,
   tieneFuncion,
@@ -18,7 +19,7 @@ const manana = new Date('2026-10-10T12:00:00Z');
 const ayer = new Date('2026-10-08T12:00:00Z');
 
 const sus = (parcial: Partial<Suscripcion>): Suscripcion => ({
-  plan: 'free',
+  plan: 'equipo',
   complementos: [],
   estado: 'activa',
   origen: 'manual',
@@ -26,29 +27,26 @@ const sus = (parcial: Partial<Suscripcion>): Suscripcion => ({
 });
 
 describe('derechosEfectivos', () => {
-  it('free: solo lo básico, con cupos', () => {
-    const d = derechosEfectivos(sus({ plan: 'free' }), AHORA);
-    expect(tieneFuncion(d, 'contactos')).toBe(true);
-    expect(tieneFuncion(d, 'plazos')).toBe(true);
-    expect(tieneFuncion(d, 'tesoreria')).toBe(false);
-    expect(tieneFuncion(d, 'facturacion')).toBe(false);
-    expect(limiteDe(d, 'usuarios')).toBe(1);
-    expect(limiteDe(d, 'plantillas')).toBe(5);
-    expect(limiteDe(d, 'accionesMes')).toBe(15);
+  it('los tres planes de pago incluyen todas las funciones', () => {
+    for (const plan of ['esencial', 'equipo', 'firma'] as const) {
+      const d = derechosEfectivos(sus({ plan }), AHORA);
+      for (const f of FUNCIONES) expect(tieneFuncion(d, f)).toBe(true);
+    }
   });
 
-  it('pro: todas las funciones', () => {
-    const d = derechosEfectivos(sus({ plan: 'pro' }), AHORA);
-    expect(tieneFuncion(d, 'tesoreria')).toBe(true);
-    expect(tieneFuncion(d, 'agenteIA')).toBe(true);
-    expect(limiteDe(d, 'usuarios')).toBeGreaterThan(1);
-  });
-
-  it('enterprise: todo ilimitado', () => {
-    const d = derechosEfectivos(sus({ plan: 'enterprise' }), AHORA);
-    expect(tieneFuncion(d, 'informes')).toBe(true);
-    expect(limiteDe(d, 'plantillas')).toBe(Infinity);
-    expect(limiteDe(d, 'contactos')).toBe(Infinity);
+  it('cupos ocultos de uso justo: almacenamiento y mensajes de IA; el resto ilimitado', () => {
+    const esperado = {
+      esencial: { documentosMB: 102_400, iaMensajesMes: 500 },
+      equipo: { documentosMB: 512_000, iaMensajesMes: 1500 },
+      firma: { documentosMB: 1_048_576, iaMensajesMes: 4000 },
+    } as const;
+    for (const plan of ['esencial', 'equipo', 'firma'] as const) {
+      const d = derechosEfectivos(sus({ plan }), AHORA);
+      expect(d.limites).toEqual({
+        usuarios: Infinity, plantillas: Infinity, accionesMes: Infinity, casosActivos: Infinity, contactos: Infinity,
+        ...esperado[plan],
+      });
+    }
   });
 
   it('demo vigente: todas las funciones pero cupos de uso bajos', () => {
@@ -59,106 +57,136 @@ describe('derechosEfectivos', () => {
     });
   });
 
-  it('un complemento suma funciones y cupos al plan', () => {
-    const d = derechosEfectivos(sus({ plan: 'free', complementos: ['tesoreria', 'usuariosExtra5'] }), AHORA);
-    expect(tieneFuncion(d, 'tesoreria')).toBe(true);
-    expect(tieneFuncion(d, 'facturacion')).toBe(false);
+  it('un complemento suma cupos al plan (ilimitado sigue ilimitado)', () => {
+    const d = derechosEfectivos(sus({ plan: 'demo', complementos: ['usuariosExtra5'] }), AHORA);
     expect(limiteDe(d, 'usuarios')).toBe(6);
+    expect(limiteDe(derechosEfectivos(sus({ plan: 'firma', complementos: ['usuariosExtra5'] }), AHORA), 'usuarios')).toBe(Infinity);
   });
 
-  it('los cupos extra no rompen un plan ilimitado', () => {
-    const d = derechosEfectivos(sus({ plan: 'enterprise', complementos: ['usuariosExtra5'] }), AHORA);
-    expect(limiteDe(d, 'usuarios')).toBe(Infinity);
+  it('la tarifa plana de Recepción IA no cambia derechos (solo se factura)', () => {
+    const con = derechosEfectivos(sus({ plan: 'equipo', complementos: ['recepcionIATarifaPlana'] }), AHORA);
+    expect(con).toEqual(derechosEfectivos(sus({ plan: 'equipo' }), AHORA));
   });
 
   it('ignora complementos desconocidos', () => {
-    const s = sus({ plan: 'free', complementos: ['inexistente' as never] });
+    const s = sus({ complementos: ['inexistente' as never] });
     expect(() => derechosEfectivos(s, AHORA)).not.toThrow();
   });
 
   it('los ajustes manuales prevalecen (null = ilimitado)', () => {
     const d = derechosEfectivos(
-      sus({ plan: 'free', ajustes: { funciones: { informes: true }, limites: { plantillas: null, usuarios: 3 } } }),
+      sus({ plan: 'esencial', ajustes: { funciones: { informes: false }, limites: { documentosMB: null, usuarios: 3 } } }),
       AHORA,
     );
-    expect(tieneFuncion(d, 'informes')).toBe(true);
-    expect(limiteDe(d, 'plantillas')).toBe(Infinity);
+    expect(tieneFuncion(d, 'informes')).toBe(false);
+    expect(limiteDe(d, 'documentosMB')).toBe(Infinity);
     expect(limiteDe(d, 'usuarios')).toBe(3);
   });
 
   describe('prueba inversa', () => {
-    it('en prueba vigente da derechos pro', () => {
-      const d = derechosEfectivos(sus({ plan: 'free', estado: 'prueba', periodoFin: manana }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(true);
+    it('en prueba vigente da los derechos del plan elegido al alta', () => {
+      const d = derechosEfectivos(sus({ plan: 'esencial', estado: 'prueba', periodoFin: manana }), AHORA);
+      expect(d).toEqual(derechosEfectivos(sus({ plan: 'esencial' }), AHORA));
     });
-    it('acepta Timestamp de Firestore (toDate)', () => {
-      const ts = { toDate: () => manana };
-      const d = derechosEfectivos(sus({ estado: 'prueba', periodoFin: ts as never }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(true);
-    });
-    it('prueba vencida baja a free', () => {
-      const d = derechosEfectivos(sus({ plan: 'free', estado: 'prueba', periodoFin: ayer }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(false);
-    });
-    it('prueba sin fecha se considera vencida', () => {
-      const d = derechosEfectivos(sus({ plan: 'free', estado: 'prueba' }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(false);
+    it('prueba vencida conserva el mismo plan (nunca baja de plan)', () => {
+      const d = derechosEfectivos(sus({ plan: 'firma', estado: 'prueba', periodoFin: ayer }), AHORA);
+      expect(d).toEqual(derechosEfectivos(sus({ plan: 'firma' }), AHORA));
     });
   });
 
   describe('estado de la suscripción', () => {
-    it('vencida o cancelada cae a free y pierde complementos', () => {
+    it('vencida o cancelada conserva el plan y pierde complementos', () => {
       for (const estado of ['vencida', 'cancelada'] as const) {
-        const d = derechosEfectivos(sus({ plan: 'pro', estado, complementos: ['tesoreria'] }), AHORA);
-        expect(tieneFuncion(d, 'tesoreria')).toBe(false);
-        expect(limiteDe(d, 'usuarios')).toBe(1);
+        const d = derechosEfectivos(sus({ plan: 'equipo', estado, complementos: ['usuariosExtra5'] }), AHORA);
+        expect(d).toEqual(derechosEfectivos(sus({ plan: 'equipo' }), AHORA));
       }
     });
-    it('demo sin periodoFin (anterior a la fase 3) no caduca', () => {
-      const d = derechosEfectivos(sus({ plan: 'demo', estado: 'vencida' }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(true);
-    });
-    it('demo con periodoFin pasado cae a free', () => {
+    it('demo con periodoFin pasado conserva los derechos de la demo', () => {
       const d = derechosEfectivos(sus({ plan: 'demo', periodoFin: ayer }), AHORA);
-      expect(tieneFuncion(d, 'tesoreria')).toBe(false);
-      expect(limiteDe(d, 'usuarios')).toBe(1);
+      expect(d).toEqual(derechosEfectivos(sus({ plan: 'demo', periodoFin: manana }), AHORA));
     });
   });
 
-  describe('demoVencida / soloLectura', () => {
-    it('demo con periodoFin <= ahora está vencida', () => {
-      expect(demoVencida(sus({ plan: 'demo', periodoFin: ayer }), AHORA)).toBe(true);
-      expect(demoVencida(sus({ plan: 'demo', periodoFin: AHORA }), AHORA)).toBe(true);
-    });
-    it('demo vigente, sin fecha o de otro plan no está vencida', () => {
-      expect(demoVencida(sus({ plan: 'demo', periodoFin: manana }), AHORA)).toBe(false);
-      expect(demoVencida(sus({ plan: 'demo' }), AHORA)).toBe(false);
-      expect(demoVencida(sus({ plan: 'free', periodoFin: ayer }), AHORA)).toBe(false);
-      expect(demoVencida(null, AHORA)).toBe(false);
-    });
-    it('soloLectura = demo vencida', () => {
-      expect(soloLectura(sus({ plan: 'demo', periodoFin: ayer }), AHORA)).toBe(true);
-      expect(soloLectura(sus({ plan: 'pro' }), AHORA)).toBe(false);
+  describe('planes guardados con valores antiguos o desconocidos', () => {
+    it('pro => equipo, enterprise => firma, free y desconocidos => equipo', () => {
+      const de = (plan: string) => derechosEfectivos(sus({ plan: plan as never }), AHORA);
+      expect(de('pro')).toEqual(de('equipo'));
+      expect(de('enterprise')).toEqual(de('firma'));
+      expect(de('free')).toEqual(de('equipo'));
+      expect(de('toString')).toEqual(de('equipo'));
     });
   });
+});
 
-  describe('empresas legadas (sin suscripcion)', () => {
-    it('sin suscripcion ni plan => pro (no pierden funciones)', () => {
-      for (const s of [null, undefined]) {
-        const d = derechosEfectivos(s, AHORA);
-        expect(tieneFuncion(d, 'tesoreria')).toBe(true);
-        expect(tieneFuncion(d, 'facturacion')).toBe(true);
-      }
-    });
-    it('suscripcionLegada: enterprise se conserva, el resto es pro', () => {
-      expect(suscripcionLegada(undefined).plan).toBe('pro');
-      expect(suscripcionLegada('enterprise').plan).toBe('enterprise');
-      expect(suscripcionLegada('pro').plan).toBe('pro');
-    });
-    it("suscripcionLegada: 'free' legado NO restringe (el campo nunca se aplicó y el alta lo ponía por defecto)", () => {
-      expect(suscripcionLegada('free').plan).toBe('pro');
-      expect(suscripcionLegada('basic').plan).toBe('pro');
-    });
+describe('normalizarPlan', () => {
+  it('conserva los planes vigentes', () => {
+    for (const p of ['demo', 'esencial', 'equipo', 'firma'] as const) expect(normalizarPlan(p)).toBe(p);
+  });
+  it('traduce los valores antiguos y cae a equipo ante lo desconocido', () => {
+    expect(normalizarPlan('pro')).toBe('equipo');
+    expect(normalizarPlan('enterprise')).toBe('firma');
+    expect(normalizarPlan('free')).toBe('equipo');
+    expect(normalizarPlan('constructor')).toBe('equipo');
+    expect(normalizarPlan(undefined)).toBe('equipo');
+    expect(normalizarPlan(null)).toBe('equipo');
+  });
+});
+
+describe('demoVencida', () => {
+  it('demo con periodoFin <= ahora está vencida', () => {
+    expect(demoVencida(sus({ plan: 'demo', periodoFin: ayer }), AHORA)).toBe(true);
+    expect(demoVencida(sus({ plan: 'demo', periodoFin: AHORA }), AHORA)).toBe(true);
+  });
+  it('demo vigente, sin fecha o de otro plan no está vencida', () => {
+    expect(demoVencida(sus({ plan: 'demo', periodoFin: manana }), AHORA)).toBe(false);
+    expect(demoVencida(sus({ plan: 'demo' }), AHORA)).toBe(false);
+    expect(demoVencida(sus({ plan: 'equipo', periodoFin: ayer }), AHORA)).toBe(false);
+    expect(demoVencida(null, AHORA)).toBe(false);
+  });
+});
+
+describe('soloLectura', () => {
+  it('suscripción activa o prueba vigente: se puede escribir', () => {
+    expect(soloLectura(sus({ plan: 'equipo' }), AHORA)).toBe(false);
+    expect(soloLectura(sus({ plan: 'esencial', estado: 'prueba', periodoFin: manana }), AHORA)).toBe(false);
+    expect(soloLectura(null, AHORA)).toBe(false);
+  });
+  it('una suscripción activa nunca es de solo lectura, tenga la fecha que tenga', () => {
+    for (const plan of ['esencial', 'equipo', 'firma', 'pro'] as Suscripcion['plan'][]) {
+      for (const periodoFin of [undefined, ayer, manana]) expect(soloLectura(sus({ plan, periodoFin }), AHORA)).toBe(false);
+    }
+  });
+  it('prueba vencida o sin fecha: solo lectura', () => {
+    expect(soloLectura(sus({ plan: 'esencial', estado: 'prueba', periodoFin: ayer }), AHORA)).toBe(true);
+    expect(soloLectura(sus({ plan: 'esencial', estado: 'prueba', periodoFin: AHORA }), AHORA)).toBe(true);
+    expect(soloLectura(sus({ plan: 'esencial', estado: 'prueba' }), AHORA)).toBe(true);
+  });
+  it('vencida o cancelada: solo lectura', () => {
+    expect(soloLectura(sus({ plan: 'firma', estado: 'vencida' }), AHORA)).toBe(true);
+    expect(soloLectura(sus({ plan: 'firma', estado: 'cancelada' }), AHORA)).toBe(true);
+  });
+  it('demo: solo cuando su periodoFin pasó (sin fecha no caduca, aunque diga vencida)', () => {
+    expect(soloLectura(sus({ plan: 'demo', periodoFin: ayer }), AHORA)).toBe(true);
+    expect(soloLectura(sus({ plan: 'demo', periodoFin: manana }), AHORA)).toBe(false);
+    expect(soloLectura(sus({ plan: 'demo', estado: 'vencida' }), AHORA)).toBe(false);
+  });
+});
+
+describe('empresas legadas (sin suscripcion)', () => {
+  it('sin suscripcion => equipo, con todas las funciones', () => {
+    for (const s of [null, undefined]) {
+      const d = derechosEfectivos(s, AHORA);
+      expect(d).toEqual(derechosEfectivos(sus({ plan: 'equipo' }), AHORA));
+    }
+  });
+  it('suscripcionLegada: enterprise o firma => firma; el resto => equipo', () => {
+    expect(suscripcionLegada(undefined).plan).toBe('equipo');
+    expect(suscripcionLegada('enterprise').plan).toBe('firma');
+    expect(suscripcionLegada('firma').plan).toBe('firma');
+    expect(suscripcionLegada('pro').plan).toBe('equipo');
+    expect(suscripcionLegada('free').plan).toBe('equipo');
+    expect(suscripcionLegada('esencial').plan).toBe('equipo');
+    expect(suscripcionLegada('basic').plan).toBe('equipo');
   });
 });
 
@@ -199,7 +227,7 @@ describe('funcionDeModulo / funcionDeRuta', () => {
     expect(funcionDeModulo('RecepciónIA')).toBe('recepcionIA');
     expect(funcionDeModulo('Informes')).toBe('informes');
   });
-  it('módulos del free no se gatean', () => {
+  it('módulos sin función propia no se gatean', () => {
     expect(funcionDeModulo('Casos')).toBeNull();
     expect(funcionDeModulo('Configuración')).toBeNull();
   });

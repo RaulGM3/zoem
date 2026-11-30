@@ -3,19 +3,19 @@ import type { Suscripcion } from './catalogo';
 import { etiquetasEmpresa } from './etiquetas-empresa';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
-const sus = (over: Partial<Suscripcion>): Suscripcion => ({ plan: 'free', complementos: [], estado: 'activa', origen: 'free', ...over });
+const sus = (over: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'free', ...over });
 
 describe('etiquetasEmpresa', () => {
-  it('empresa legada sin suscripcion: pro (legada), sin marcas', () => {
-    expect(etiquetasEmpresa({}, ahora)).toEqual({ plan: 'pro (legada)', marcas: [] });
+  it('empresa legada sin suscripcion: equipo (legada), sin marcas', () => {
+    expect(etiquetasEmpresa({}, ahora)).toEqual({ plan: 'equipo (legada)', marcas: [] });
   });
 
-  it('autoservicio en prueba: free + Autoservicio + días', () => {
+  it('autoservicio en prueba: plan + Autoservicio + días', () => {
     const r = etiquetasEmpresa(
       { autoservicio: true, suscripcion: sus({ estado: 'prueba', periodoFin: new Date('2026-10-12T12:00:00Z') }) },
       ahora,
     );
-    expect(r).toEqual({ plan: 'free', marcas: ['Autoservicio', 'Prueba · 3 d'] });
+    expect(r).toEqual({ plan: 'esencial', marcas: ['Autoservicio', 'Prueba · 3 d'] });
   });
 
   it('prueba terminada sin persistir aún: Prueba vencida', () => {

@@ -16,6 +16,8 @@ const ETIQUETA_CUPO: Record<string, string> = {
  * Modal de comparación de planes. Presentacional: no sabe cómo se paga; emite
  * `solicitar(plan)` y el contenedor decide (hoy un aviso, en la fase 4 Stripe Checkout).
  */
+const SIGUIENTE_PLAN: Record<PlanId, PlanId> = { demo: 'equipo', esencial: 'equipo', equipo: 'firma', firma: 'firma' };
+
 @Component({
   selector: 'app-mejorar-plan-modal',
   imports: [OverlayShellComponent, CupoComponent],
@@ -32,7 +34,7 @@ const ETIQUETA_CUPO: Record<string, string> = {
             <app-cupo [etiqueta]="m.etiqueta" [usado]="m.usado" [limite]="m.limite" />
           }
           <div class="flex flex-wrap gap-2">
-            <button type="button" (click)="solicitar.emit('pro')"
+            <button type="button" (click)="solicitar.emit(planSugerido())"
               class="tap-target min-h-11 rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
               {{ t.cta }}
             </button>
@@ -58,10 +60,10 @@ const ETIQUETA_CUPO: Record<string, string> = {
             </ul>
             @if (p.id === planActual()) {
               <p class="text-xs font-semibold" style="color:var(--text-strong)">Tu plan actual</p>
-            } @else if (p.id !== 'free') {
+            } @else {
               <button type="button" [attr.data-solicitar]="p.id" (click)="solicitar.emit(p.id)"
                 class="tap-target min-h-11 rounded-xl bg-[var(--brand)] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
-                {{ p.id === 'enterprise' ? 'Contactar' : 'Quiero Pro' }}
+                Elegir {{ p.nombre }}
               </button>
             }
           </section>
@@ -92,6 +94,9 @@ export class MejorarPlanModalComponent {
     // El diálogo abre con el foco en su primer control; con causa, el titular lo anuncia primero.
     afterNextRender(() => this.titular()?.nativeElement.focus());
   }
+
+  /** Plan que pide el botón principal: el siguiente por tamaño (la demo propone Equipo). */
+  protected readonly planSugerido = computed<PlanId>(() => SIGUIENTE_PLAN[this.planActual()]);
 
   protected readonly textoBloqueo = computed(() => {
     const m = this.motivo();

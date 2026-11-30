@@ -5,6 +5,7 @@ import { getBytes, ref, uploadBytes } from 'firebase/storage';
 import { crearEntorno, storageDe, CID } from './helpers';
 import { derechosParaDoc } from '../functions/src/planes/derechosDoc';
 import type { Suscripcion } from '../functions/src/planes/catalogo';
+import { AJUSTES_RESTRINGIDOS } from '../src/app/core/planes/planes.testing';
 
 /**
  * Cuota de almacenamiento (documentosMB) en las STORAGE rules: el archivo se rechaza ANTES de subirse,
@@ -18,7 +19,9 @@ let env: RulesTestEnvironment;
 
 const MB = 1_048_576;
 const DIA = 86_400_000;
-const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual', ...p });
+const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ...p });
+/** Cupo de 500 MB fijado por ajuste del superuser (los planes tienen cupos de 100 GB o más). */
+const restringida = (p: Partial<Suscripcion> = {}): Suscripcion => sus({ ajustes: AJUSTES_RESTRINGIDOS, ...p });
 const bytes = (n: number) => new Uint8Array(n).fill(65);
 let n = 0;
 const rutaCaso = () => `companies/${CID}/casos/k1/docs/root/${++n}_a.pdf`;
@@ -56,8 +59,8 @@ describe('storage · cuota de documentos', () => {
     await assertSucceeds(subir('usuario', rutaContacto(), 100));
   });
 
-  it('free (500 MB): cabe justo => sube; un byte de más => rechazado (casos y contactos)', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB - 100);
+  it('cupo de 500 MB: cabe justo => sube; un byte de más => rechazado (casos y contactos)', async () => {
+    await empresa(restringida(), 500 * MB - 100);
     await assertSucceeds(subir('usuario', rutaCaso(), 100));
     await assertFails(subir('usuario', rutaCaso(), 101));
     await assertSucceeds(subir('usuario', rutaContacto(), 100));
@@ -65,26 +68,26 @@ describe('storage · cuota de documentos', () => {
   });
 
   it('sin doc de uso cuenta como 0', async () => {
-    await empresa(sus({ plan: 'free' }));
+    await empresa(restringida());
     await assertSucceeds(subir('usuario', rutaCaso(), 1000));
   });
 
   it('con el cupo ya agotado no sube nada, ni 1 byte', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     await assertFails(subir('admin', rutaCaso(), 1));
     await assertFails(subir('gestor', rutaContacto(), 1));
   });
 
-  it('plan sin límite (enterprise = null): sube aunque el contador sea enorme', async () => {
-    await empresa(sus({ plan: 'enterprise' }), 5_000_000 * MB);
+  it('cupo ilimitado (ajuste null): sube aunque el contador sea enorme', async () => {
+    await empresa(sus({ plan: 'firma', ajustes: { limites: { documentosMB: null } } }), 5_000_000 * MB);
     await assertSucceeds(subir('usuario', rutaCaso(), 100));
   });
 
-  it('la prueba vigente tiene cupo pro; caducada vuelve al de free', async () => {
-    await empresa(sus({ plan: 'free', estado: 'prueba', periodoFin: new Date(Date.now() + 3 * DIA) }), 1000 * MB);
-    await assertSucceeds(subir('usuario', rutaCaso(), 100)); // pro: 5 GB
-    await empresa(sus({ plan: 'free', estado: 'prueba', periodoFin: new Date(Date.now() - 6 * DIA) }), 1000 * MB, new Date(Date.now() - 20 * DIA));
-    await assertFails(subir('usuario', rutaCaso(), 100)); // free: 500 MB ya superados
+  it('la prueba vigente tiene el cupo de su plan; caducada no sube nada (solo lectura)', async () => {
+    await empresa(sus({ plan: 'esencial', estado: 'prueba', periodoFin: new Date(Date.now() + 3 * DIA) }), 1000 * MB);
+    await assertSucceeds(subir('usuario', rutaCaso(), 100)); // esencial: 100 GB
+    await empresa(sus({ plan: 'esencial', estado: 'prueba', periodoFin: new Date(Date.now() - 6 * DIA) }), 0, new Date(Date.now() - 20 * DIA));
+    await assertFails(subir('usuario', rutaCaso(), 100)); // solo lectura aunque haya espacio
   });
 
   it('demo terminada (solo lectura): no se sube nada a documentos', async () => {
@@ -93,48 +96,48 @@ describe('storage · cuota de documentos', () => {
   });
 
   it('el superusuario no está sujeto al cupo', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     await assertSucceeds(subir('super', rutaCaso(), 100));
   });
 
   it('se siguen exigiendo rol y tenant: Viewer y ajenos no suben ni con cupo', async () => {
-    await empresa(sus({ plan: 'free' }), 0);
+    await empresa(restringida(), 0);
     await assertFails(subir('viewer', rutaCaso(), 10));
     await assertFails(subir('ajeno', rutaCaso(), 10));
   });
 
   it('el tope defensivo de 50 MB por archivo sigue vigente', async () => {
-    await empresa(sus({ plan: 'enterprise' }), 0);
+    await empresa(sus({ plan: 'firma' }), 0);
     await assertFails(subir('usuario', rutaCaso(), 50 * MB + 1));
   });
 
   it('plantillas HTML y facturas generadas (invoices) no consumen la cuota (derivados del sistema / texto)', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     await assertSucceeds(subir('usuario', `companies/${CID}/docTemplates/t1/template.html`, 10));
     await assertSucceeds(subir('usuario', `companies/${CID}/invoices/i1.pdf`, 10));
   });
 
   it('facturas recibidas (adjuntos) SÍ consumen la cuota de documentos', async () => {
-    await empresa(sus({ plan: 'pro' }), 20_000 * MB - 100);
+    await empresa(sus({ plan: 'esencial' }), 102_400 * MB - 100);
     const f = () => `companies/${CID}/facturas_recibidas/${++n}_f.pdf`;
     await assertSucceeds(subir('gestor', f(), 100));
     await assertFails(subir('gestor', f(), 101));
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     await assertFails(subir('admin', f(), 1));
-    await empresa(sus({ plan: 'enterprise' }), 9_999 * MB);
+    await empresa(sus({ plan: 'firma' }), 9_999 * MB);
     await assertSucceeds(subir('admin', f(), 100));
   });
 
   it('archivo fuente de plantilla de documento (docTemplates/*/source) SÍ consume la cuota', async () => {
     const r = () => `companies/${CID}/docTemplates/t1/source/${++n}_p.docx`;
-    await empresa(sus({ plan: 'free' }), 500 * MB - 100);
+    await empresa(restringida(), 500 * MB - 100);
     await assertSucceeds(subir('usuario', r(), 100));
     await assertFails(subir('usuario', r(), 101));
     await assertSucceeds(subir('super', r(), 101));
   });
 
   it('no se puede almacenar en rutas arbitrarias de la empresa para esquivar la cuota', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     for (const ruta of ['varios/x.bin', 'casos/k1/otra/x.bin', 'casos/k1/x.bin', 'documentos/x.bin', 'uploads/a/b.bin']) {
       await assertFails(subir('usuario', `companies/${CID}/${ruta}`, 10));
       await assertFails(subir('admin', `companies/${CID}/${ruta}`, 10));
@@ -142,7 +145,7 @@ describe('storage · cuota de documentos', () => {
   });
 
   it('no se puede esquivar el cupo subiendo a otra ruta equivalente del bloque genérico', async () => {
-    await empresa(sus({ plan: 'free' }), 500 * MB);
+    await empresa(restringida(), 500 * MB);
     // mayúsculas / segmentos extra siguen dentro de casos/*/docs/ o contacts/
     await assertFails(subir('usuario', `companies/${CID}/casos/k1/docs/a/b/c/x.pdf`, 10));
     await assertFails(subir('usuario', `companies/${CID}/contacts/ct1/x.pdf`, 10));
@@ -151,7 +154,7 @@ describe('storage · cuota de documentos', () => {
 
 describe('storage · bajada de plan con la empresa por encima del cupo (nada se oculta ni se bloquea al leer)', () => {
   it('con uso > límite se LEEN los archivos existentes (casos, contactos, facturas) y solo se deniegan subidas nuevas', async () => {
-    await empresa(sus({ plan: 'free' }), 800 * MB); // pro -> free: 800 MB usados de 500 MB
+    await empresa(restringida(), 800 * MB); // bajada de cupo: 800 MB usados de 500 MB
     const caso = rutaCaso();
     const contacto = rutaContacto();
     const factura = `companies/${CID}/facturas_recibidas/ya.pdf`;
@@ -169,7 +172,7 @@ describe('storage · bajada de plan con la empresa por encima del cupo (nada se 
   });
 
   it('el superusuario sigue pudiendo leer y subir', async () => {
-    await empresa(sus({ plan: 'free' }), 800 * MB);
+    await empresa(restringida(), 800 * MB);
     await assertSucceeds(subir('super', rutaCaso(), 10));
   });
 });

@@ -10,8 +10,8 @@ describe('CompaniesComponent (superusuario): país, región y moneda', () => {
   const createCompany = vi.fn();
   const updateCompany = vi.fn();
   const companias = [
-    { id: 'es1', name: 'Madrid SL', email: 'a@b.es', ciudad: 'Madrid', ca: 'madrid', rubro: 'abogados', status: 'active', plan: 'free', tipoPersona: 'juridica', verifactu: { enabled: true, sandbox: true } },
-    { id: 'co1', name: 'Paisa SAS', email: 'c@d.co', rubro: 'abogados', status: 'active', plan: 'free', tipoPersona: 'juridica', pais: 'CO', moneda: 'COP', region: 'CO-ANT' },
+    { id: 'es1', name: 'Madrid SL', email: 'a@b.es', ciudad: 'Madrid', ca: 'madrid', rubro: 'abogados', status: 'active', plan: 'equipo', tipoPersona: 'juridica', verifactu: { enabled: true, sandbox: true } },
+    { id: 'co1', name: 'Paisa SAS', email: 'c@d.co', rubro: 'abogados', status: 'active', plan: 'equipo', tipoPersona: 'juridica', pais: 'CO', moneda: 'COP', region: 'CO-ANT' },
   ];
 
   beforeEach(() => {

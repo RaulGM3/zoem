@@ -11,6 +11,7 @@ import { SearchService } from '../../core/services/search.service';
 import { MejorarPlanHostComponent } from '../../shared/components/mejorar-plan/mejorar-plan-host';
 import { NotificacionesPanelComponent } from '../../shared/components/notificaciones-panel/notificaciones-panel';
 import { DemoTerminadaComponent } from '../../shared/components/demo-terminada/demo-terminada';
+import { AJUSTES_RESTRINGIDOS } from '../../core/planes/planes.testing';
 
 @Component({ selector: 'app-agente-lanzador', template: '' })
 class AgenteLanzadorStub {}
@@ -198,17 +199,18 @@ describe('DemoLayoutComponent (insignia de plan)', () => {
     f.detectChanges();
     return f;
   }
-  const free = { id: 'c', suscripcion: { plan: 'free', complementos: [], estado: 'activa', origen: 'free' } };
+  const restringida = { id: 'c', suscripcion: { plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ajustes: AJUSTES_RESTRINGIDOS } };
+  const caducada = { id: 'c', suscripcion: { plan: 'equipo', complementos: [], estado: 'vencida', origen: 'manual' } };
   const items = (f: ComponentFixture<DemoLayoutComponent>) =>
     f.componentInstance.visibleCategories().flatMap((c) => c.items);
 
-  it('plan Free: Tesorería, Facturación, Recepción IA y Agente IA salen bloqueados pero visibles', () => {
-    const bloqueados = items(montar(free)).filter((i) => i.bloqueado).map((i) => i.name).sort();
+  it('funciones quitadas por ajuste: Tesorería, Facturación, Recepción IA y Agente IA salen bloqueadas pero visibles', () => {
+    const bloqueados = items(montar(restringida)).filter((i) => i.bloqueado).map((i) => i.name).sort();
     expect(bloqueados).toEqual(['Agente IA', 'Facturación', 'Recepción IA', 'Tesorería']);
   });
 
   it('la insignia Pro es accesible (aria-label) y el item sigue siendo enlace', () => {
-    const f = montar(free);
+    const f = montar(restringida);
     const link = (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[href="/tesoreria"]')!;
     expect(link.getAttribute('aria-label')).toBe('Tesorería, disponible en plan Pro');
     expect(link.textContent).toContain('Pro');
@@ -218,8 +220,13 @@ describe('DemoLayoutComponent (insignia de plan)', () => {
     expect(items(montar({ id: 'c', plan: 'free' })).some((i) => i.bloqueado)).toBe(false);
   });
 
-  it('muestra el chip "Free · Mejorar" solo en Free', () => {
-    expect((montar(free).nativeElement as HTMLElement).querySelector('app-chip-plan button')?.textContent).toContain('Free · Mejorar');
+  it('un plan activo no bloquea nada', () => {
+    expect(items(montar({ ...caducada, suscripcion: { ...caducada.suscripcion, estado: 'activa' } })).some((i) => i.bloqueado)).toBe(false);
+  });
+
+  it('muestra el chip "Solo lectura · Mejorar" solo con la suscripción caducada', () => {
+    expect((montar(caducada).nativeElement as HTMLElement).querySelector('app-chip-plan button')?.textContent).toContain('Solo lectura · Mejorar');
+    expect((montar(restringida).nativeElement as HTMLElement).querySelector('app-chip-plan button')).toBeNull();
     expect((montar({ id: 'c' }).nativeElement as HTMLElement).querySelector('app-chip-plan button')).toBeNull();
   });
 });

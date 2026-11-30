@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { textosBloqueo } from './textos-bloqueo';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
-const base = { plan: 'free' as const, ahora, zona: 'Europe/Madrid' };
+const base = { plan: 'esencial' as const, ahora, zona: 'Europe/Madrid' };
 
 describe('textosBloqueo', () => {
-  it('casos: "Has usado tus N casos del plan Free"', () => {
+  it('casos: "Has usado tus N casos del plan Esencial"', () => {
     const t = textosBloqueo({ tipo: 'cupo', recurso: 'casosActivos', usado: 50, limite: 50 }, base);
-    expect(t.titulo).toBe('Has usado tus 50 casos del plan Free');
+    expect(t.titulo).toBe('Has usado tus 50 casos del plan Esencial');
     expect(t.cta).toBe('Hazte PRO');
     expect(t.ctaSecundaria).toBe('Ahora no');
   });
@@ -23,16 +23,16 @@ describe('textosBloqueo', () => {
   });
   it('resto de cupos', () => {
     expect(textosBloqueo({ tipo: 'cupo', recurso: 'contactos', usado: 10, limite: 10 }, { ...base, plan: 'demo' }).titulo).toBe('Has usado tus 10 contactos del plan Demo');
-    expect(textosBloqueo({ tipo: 'cupo', recurso: 'plantillas', usado: 5, limite: 5 }, base).titulo).toBe('Has usado tus 5 plantillas del plan Free');
-    expect(textosBloqueo({ tipo: 'cupo', recurso: 'usuarios', usado: 1, limite: 1 }, base).titulo).toBe('Tu plan Free incluye 1 usuario');
-    expect(textosBloqueo({ tipo: 'cupo', recurso: 'usuarios', usado: 3, limite: 3 }, base).titulo).toBe('Has usado tus 3 usuarios del plan Free');
-    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 500, limite: 500 }, base).titulo).toBe('Has llenado tus 500 MB de documentos del plan Free');
-    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 20000, limite: 20000 }, { ...base, plan: 'pro' }).titulo).toBe('Has llenado tus 20 GB de documentos del plan Pro');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'plantillas', usado: 5, limite: 5 }, base).titulo).toBe('Has usado tus 5 plantillas del plan Esencial');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'usuarios', usado: 1, limite: 1 }, base).titulo).toBe('Tu plan Esencial incluye 1 usuario');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'usuarios', usado: 3, limite: 3 }, base).titulo).toBe('Has usado tus 3 usuarios del plan Esencial');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 500, limite: 500 }, base).titulo).toBe('Has llenado tus 500 MB de documentos del plan Esencial');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 20000, limite: 20000 }, { ...base, plan: 'equipo' }).titulo).toBe('Has llenado tus 20 GB de documentos del plan Equipo');
     expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 500, limite: 500 }, base).descripcion).toContain('siguen accesibles');
   });
   it('documentos con detalle (el archivo elegido no cabe): lo cuenta con las cifras exactas y conserva lo subido', () => {
     const t = textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 498, limite: 500, detalle: 'No queda espacio: te quedan 2 MB y el archivo ocupa 5 MB.' }, base);
-    expect(t.titulo).toBe('Este archivo no cabe en tus 500 MB del plan Free');
+    expect(t.titulo).toBe('Este archivo no cabe en tus 500 MB del plan Esencial');
     expect(t.descripcion).toContain('No queda espacio: te quedan 2 MB y el archivo ocupa 5 MB.');
     expect(t.descripcion).toContain('Tus documentos actuales se conservan');
     expect(t.cta).toBe('Hazte PRO');

@@ -17,7 +17,7 @@ export interface ContextoTextoBloqueo {
   zona: string;
 }
 
-const NOMBRE_PLAN: Record<PlanId, string> = { free: 'Free', pro: 'Pro', enterprise: 'Enterprise', demo: 'Demo' };
+const NOMBRE_PLAN: Record<PlanId, string> = { esencial: 'Esencial', equipo: 'Equipo', firma: 'Firma', demo: 'Demo' };
 
 /** "1 de noviembre": primer día del mes siguiente en la zona de la empresa. */
 function renovacion(ahora: Date, zona: string): string {

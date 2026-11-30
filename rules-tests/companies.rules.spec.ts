@@ -32,7 +32,7 @@ describe('companies/{cid} update', () => {
 
   it('Gestor no toca logo, plan ni isActive', async () => {
     await assertFails(upd('gestor', { logo: LOGO }));
-    await assertFails(upd('gestor', { plan: 'pro' }));
+    await assertFails(upd('gestor', { plan: 'equipo' }));
     await assertFails(upd('gestor', { isActive: false }));
     await assertFails(upd('gestor', { slug: 'otro' }));
   });
@@ -47,17 +47,17 @@ describe('companies/{cid} update', () => {
   });
 
   it('Admin no toca plan, isActive ni slug', async () => {
-    await assertFails(upd('admin', { plan: 'pro' }));
+    await assertFails(upd('admin', { plan: 'equipo' }));
     await assertFails(upd('admin', { isActive: false }));
     await assertFails(upd('admin', { slug: 'otro' }));
   });
 
   it('Gestor y Admin no se auto-asignan suscripcion (ni la editan)', async () => {
-    const SUS = { plan: 'enterprise', complementos: [], estado: 'activa', origen: 'manual' };
+    const SUS = { plan: 'firma', complementos: [], estado: 'activa', origen: 'manual' };
     await assertFails(upd('gestor', { suscripcion: SUS }));
     await assertFails(upd('admin', { suscripcion: SUS }));
     await assertFails(upd('admin', { suscripcion: null }));
-    await assertFails(upd('admin', { saldoBancario: 5, 'suscripcion.plan': 'pro' }));
+    await assertFails(upd('admin', { saldoBancario: 5, 'suscripcion.plan': 'equipo' }));
   });
 
   it('Admin no se marca ni se desmarca como demo/autoservicio ni cambia createdBy', async () => {
@@ -100,8 +100,8 @@ describe('companies/{cid} update', () => {
   });
 
   it('superusuario actualiza todo', async () => {
-    await assertSucceeds(updateDoc(superDb(), { plan: 'pro', isActive: false, logo: LOGO }));
+    await assertSucceeds(updateDoc(superDb(), { plan: 'equipo', isActive: false, logo: LOGO }));
     await assertSucceeds(updateDoc(superDb(), { pais: 'CO', moneda: 'USD', region: 'CO-ANT', ca: 'madrid' }));
-    await assertSucceeds(updateDoc(superDb(), { suscripcion: { plan: 'pro', complementos: [], estado: 'activa', origen: 'manual' } }));
+    await assertSucceeds(updateDoc(superDb(), { suscripcion: { plan: 'equipo', complementos: [], estado: 'activa', origen: 'manual' } }));
   });
 });

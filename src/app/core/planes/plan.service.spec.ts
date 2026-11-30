@@ -9,7 +9,7 @@ const AHORA = new Date('2026-10-09T12:00:00Z');
 const activeCompany = signal<Company | null>(null);
 
 const empresa = (extra: Partial<Company>): Company => ({ id: 'c1', name: 'X', slug: 'x', isActive: true, ...extra });
-const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual', ...p });
+const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ...p });
 
 describe('PlanService', () => {
   let svc: PlanService;
@@ -26,7 +26,7 @@ describe('PlanService', () => {
 
   it('empresa legada sin suscripcion ni plan: todo desbloqueado', () => {
     activeCompany.set(empresa({}));
-    expect(svc.plan()).toBe('pro');
+    expect(svc.plan()).toBe('equipo');
     expect(svc.tiene('tesoreria')).toBe(true);
     expect(svc.mostrarMejora()).toBe(false);
   });
@@ -40,17 +40,30 @@ describe('PlanService', () => {
     expect(svc.tiene('tesoreria')).toBe(true);
   });
 
-  it('suscripcion free bloquea funciones de pago y muestra mejora', () => {
-    activeCompany.set(empresa({ suscripcion: sus({ plan: 'free' }) }));
-    expect(svc.plan()).toBe('free');
-    expect(svc.tiene('tesoreria')).toBe(false);
-    expect(svc.tiene('contactos')).toBe(true);
-    expect(svc.limite('plantillas')).toBe(5);
-    expect(svc.mostrarMejora()).toBe(true);
+  it('suscripcion activa: todas las funciones, cupos del plan y sin chip de mejora', () => {
+    activeCompany.set(empresa({ suscripcion: sus({ plan: 'esencial' }) }));
+    expect(svc.plan()).toBe('esencial');
+    expect(svc.tiene('tesoreria')).toBe(true);
+    expect(svc.limite('documentosMB')).toBe(102_400);
+    expect(svc.mostrarMejora()).toBe(false);
     expect(svc.enPrueba()).toBe(false);
   });
 
-  it('prueba vigente: pro, enPrueba y días restantes', () => {
+  it('plan guardado con un valor antiguo se traduce (pro => equipo)', () => {
+    activeCompany.set(empresa({ suscripcion: sus({ plan: 'pro' as never }) }));
+    expect(svc.plan()).toBe('equipo');
+    expect(svc.limite('documentosMB')).toBe(512_000);
+  });
+
+  it('suscripción caducada: solo lectura con el mismo plan y chip de mejora', () => {
+    activeCompany.set(empresa({ suscripcion: sus({ plan: 'firma', estado: 'vencida' }) }));
+    expect(svc.plan()).toBe('firma');
+    expect(svc.soloLectura()).toBe(true);
+    expect(svc.tiene('tesoreria')).toBe(true);
+    expect(svc.mostrarMejora()).toBe(true);
+  });
+
+  it('prueba vigente: plan elegido, enPrueba y días restantes', () => {
     activeCompany.set(
       empresa({ suscripcion: sus({ estado: 'prueba', periodoFin: new Date('2026-10-23T11:00:00Z') }) }),
     );
@@ -66,10 +79,10 @@ describe('PlanService', () => {
   });
 
   it('reacciona al cambiar de empresa', () => {
-    activeCompany.set(empresa({ suscripcion: sus({ plan: 'free' }) }));
-    expect(svc.tiene('tesoreria')).toBe(false);
-    activeCompany.set(empresa({ suscripcion: sus({ plan: 'pro' }) }));
-    expect(svc.tiene('tesoreria')).toBe(true);
+    activeCompany.set(empresa({ suscripcion: sus({ plan: 'esencial' }) }));
+    expect(svc.limite('iaMensajesMes')).toBe(500);
+    activeCompany.set(empresa({ suscripcion: sus({ plan: 'firma' }) }));
+    expect(svc.limite('iaMensajesMes')).toBe(4000);
   });
 
   describe('demo (14 días)', () => {
@@ -88,8 +101,12 @@ describe('PlanService', () => {
       expect(svc.soloLectura()).toBe(true);
       expect(svc.diasDemoRestantes()).toBe(0);
     });
-    it('una empresa que no es demo nunca está en solo lectura', () => {
-      activeCompany.set(empresa({ suscripcion: sus({ plan: 'free' }) }));
+    it('terminada: no muestra el chip de mejora (tiene su propia pantalla)', () => {
+      activeCompany.set(empresa({ suscripcion: sus({ plan: 'demo', periodoFin: ayer }) }));
+      expect(svc.mostrarMejora()).toBe(false);
+    });
+    it('una empresa activa que no es demo no está en solo lectura', () => {
+      activeCompany.set(empresa({ suscripcion: sus({ plan: 'equipo' }) }));
       expect(svc.demoVencida()).toBe(false);
       expect(svc.soloLectura()).toBe(false);
     });

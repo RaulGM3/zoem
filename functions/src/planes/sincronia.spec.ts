@@ -25,7 +25,8 @@ describe('sincronía con src/app/core/planes', () => {
   it('derechosEfectivos coincide en una matriz de suscripciones', () => {
     const ahora = new Date('2026-10-09T12:00:00Z');
     const fechas = [undefined, new Date('2026-10-01T00:00:00Z'), new Date('2026-11-01T00:00:00Z')];
-    const planes: PlanId[] = ['free', 'pro', 'enterprise', 'demo'];
+    // Incluye valores antiguos guardados antes de la migración: deben dar lo mismo en ambos lados.
+    const planes = ['demo', 'esencial', 'equipo', 'firma', 'free', 'pro', 'enterprise'] as PlanId[];
     const estados = ['prueba', 'activa', 'vencida', 'cancelada'] as const;
     const complementos = [[], Object.keys(COMPLEMENTOS)] as Suscripcion['complementos'][];
     let n = 0;
@@ -35,7 +36,8 @@ describe('sincronía con src/app/core/planes', () => {
       expect(aqui.soloLectura(s, ahora)).toBe(cliente.soloLectura(s, ahora));
       n++;
     }
-    expect(n).toBe(96);
+    expect(n).toBe(168);
     expect(aqui.derechosEfectivos(null, ahora)).toEqual(cliente.derechosEfectivos(null, ahora));
+    for (const p of [...planes, undefined, null, 'toString']) expect(aqui.normalizarPlan(p)).toBe(cliente.normalizarPlan(p));
   });
 });

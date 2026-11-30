@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { FUNCIONES_DE_PAGO } from './catalogo';
 import { PLANES_INFO, textosMejora } from './textos-mejora';
 
 describe('textosMejora', () => {
-  it('cada función de pago tiene título, descripción y beneficios', () => {
-    for (const f of FUNCIONES_DE_PAGO) {
+  it('cada función que se puede quitar por ajuste tiene título, descripción y beneficios', () => {
+    for (const f of ['facturacion', 'tesoreria', 'recepcionIA', 'informes', 'agenteIA', 'usuariosMultiples', 'rolesPersonalizados'] as const) {
       const t = textosMejora(f);
       expect(t.titulo.length).toBeGreaterThan(0);
       expect(t.descripcion.length).toBeGreaterThan(0);
@@ -17,7 +16,7 @@ describe('textosMejora', () => {
   it('documentos tiene texto propio de almacenamiento', () => {
     expect(textosMejora('documentos').titulo).toMatch(/almacenamiento/i);
   });
-  it('describe los tres planes públicos', () => {
-    expect(PLANES_INFO.map((p) => p.id)).toEqual(['free', 'pro', 'enterprise']);
+  it('describe los tres planes de pago', () => {
+    expect(PLANES_INFO.map((p) => p.id)).toEqual(['esencial', 'equipo', 'firma']);
   });
 });

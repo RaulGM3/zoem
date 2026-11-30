@@ -1,4 +1,4 @@
-import type { Funcion, PlanId } from './catalogo';
+import type { Funcion, PlanPago } from './catalogo';
 
 export interface TextoMejora {
   titulo: string;
@@ -65,7 +65,7 @@ export function textosMejora(f: Funcion): TextoMejora {
 }
 
 export interface PlanInfo {
-  id: Extract<PlanId, 'free' | 'pro' | 'enterprise'>;
+  id: PlanPago;
   nombre: string;
   resumen: string;
   puntos: readonly string[];
@@ -73,21 +73,21 @@ export interface PlanInfo {
 
 export const PLANES_INFO: readonly PlanInfo[] = [
   {
-    id: 'free',
-    nombre: 'Free',
-    resumen: 'Para abogados independientes',
-    puntos: ['1 usuario', 'Contactos, casos, calendario y plazos', 'Documentos y 5 plantillas', '15 acciones al mes'],
+    id: 'esencial',
+    nombre: 'Esencial',
+    resumen: 'Para despachos de 1 a 3 personas',
+    puntos: ['Todas las funciones', 'Facturación, tesorería e informes', 'Agente IA'],
   },
   {
-    id: 'pro',
-    nombre: 'Pro',
-    resumen: 'Para despachos que crecen',
-    puntos: ['Facturación y tesorería', 'Recepción IA y Agente IA', 'Informes y equipo', 'Cupos generosos'],
+    id: 'equipo',
+    nombre: 'Equipo',
+    resumen: 'Para despachos de 4 a 10 personas',
+    puntos: ['Todas las funciones', 'Roles y permisos por persona', 'Más espacio y más IA'],
   },
   {
-    id: 'enterprise',
-    nombre: 'Enterprise',
-    resumen: 'A medida',
-    puntos: ['Todo ilimitado', 'Soporte prioritario', 'Condiciones personalizadas'],
+    id: 'firma',
+    nombre: 'Firma',
+    resumen: 'Para despachos de 11 personas o más',
+    puntos: ['Todas las funciones', 'El mayor espacio para documentos', 'La mayor capacidad de IA'],
   },
 ];

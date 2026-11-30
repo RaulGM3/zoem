@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MejoraPlanService } from '../../../core/planes/mejora-plan.service';
 import { PlanService } from '../../../core/planes/plan.service';
 
-/** Etiqueta discreta del plan en el toolbar. Solo Free o prueba; abre el modal de mejora. */
+/** Etiqueta discreta del plan en el toolbar. Solo en prueba o en solo lectura; abre el modal de mejora. */
 @Component({
   selector: 'app-chip-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +21,7 @@ export class ChipPlanComponent {
   protected readonly mejora = inject(MejoraPlanService);
 
   protected readonly etiqueta = computed(() => {
-    if (!this.plan.enPrueba()) return 'Free · Mejorar';
+    if (!this.plan.enPrueba()) return 'Solo lectura · Mejorar';
     const d = this.plan.diasPruebaRestantes();
     return `Prueba · ${d} ${d === 1 ? 'día' : 'días'}`;
   });

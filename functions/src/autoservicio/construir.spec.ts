@@ -12,20 +12,22 @@ describe('empresaAutoservicioDoc', () => {
     expect(d).toMatchObject({
       name: 'García', slug: 'garcia-x1', tipoPersona: 'fisica', ca: 'madrid', rubro: 'abogados',
       especialidad: 'Civil', email: 'a@b.es', isActive: true, status: 'active', createdBy: 'u1', autoservicio: true,
-      suscripcion: { plan: 'free', estado: 'prueba', complementos: [], origen: 'free' },
+      suscripcion: { plan: 'equipo', estado: 'prueba', complementos: [], origen: 'free' },
     });
     expect(d.esDemo).toBeUndefined();
   });
 
-  it('nace con `derechos` denormalizados para que las rules ya apliquen: pro en la prueba, free después', () => {
+  it('nace con `derechos` denormalizados para que las rules ya apliquen: plan en la prueba, solo lectura después', () => {
     const d = empresaAutoservicioDoc(
       { nombre: 'García', tipoPersona: 'fisica', pais: 'ES', region: 'madrid', moneda: 'EUR', rubro: 'abogados', zonaHoraria: 'Europe/Madrid' },
       { uid: 'u1', email: 'a@b.es', slug: 'g', ahora },
     );
     expect(d.derechos).toBeTruthy();
     expect(d.derechos!.funciones.tesoreria).toBe(true);
+    expect(d.derechos!.soloLectura).toBe(false);
     expect(d.derechos!.hasta).toEqual(new Date('2026-10-23T12:00:00Z'));
-    expect(d.derechos!.despues!.funciones.tesoreria).toBe(false);
+    expect(d.derechos!.despues!.funciones.tesoreria).toBe(true);
+    expect(d.derechos!.despues!.soloLectura).toBe(true);
   });
 });
 

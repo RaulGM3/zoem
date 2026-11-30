@@ -1,7 +1,7 @@
 import type { Modulo } from '../permissions/permissions';
 import {
   CATALOGO, COMPLEMENTOS, FUNCIONES, LIMITES,
-  type Derechos, type FechaFlexible, type Funcion, type Limite, type Suscripcion,
+  type Derechos, type FechaFlexible, type Funcion, type Limite, type PlanId, type Suscripcion,
 } from './catalogo';
 
 /**
@@ -23,16 +23,25 @@ export function aFecha(valor: FechaFlexible | undefined): Date | null {
   return typeof valor.toDate === 'function' ? valor.toDate() : null;
 }
 
+/** Valores guardados antes de los planes por tamaño de equipo (los migra scripts/backfill-plan-tier). */
+const PLAN_ANTIGUO: Readonly<Record<string, PlanId>> = { pro: 'equipo', enterprise: 'firma' };
+
+/** Plan guardado -> plan vigente. Traduce valores antiguos; lo desconocido (incluido `free`) cae a `equipo`. */
+export function normalizarPlan(plan: string | null | undefined): PlanId {
+  if (!plan) return 'equipo';
+  if (Object.hasOwn(CATALOGO, plan)) return plan as PlanId;
+  return Object.hasOwn(PLAN_ANTIGUO, plan) ? PLAN_ANTIGUO[plan] : 'equipo';
+}
+
 /**
  * Empresas SIN `suscripcion` (anteriores a este sistema).
  * El campo `plan` legado nunca se aplicó y el alta de superuser lo dejaba en 'free'
- * por defecto, así que NO es fiable para restringir: quien ya pagaba no debe perder
- * funciones. Regla: todo es 'pro', salvo 'enterprise' que se conserva. Para bajar a
- * una empresa a Free hay que escribir `suscripcion` explícitamente.
+ * por defecto, así que NO es fiable: quien ya pagaba no debe perder nada.
+ * Regla: todo es 'equipo', salvo 'enterprise'/'firma', que pasan a 'firma'.
  */
 export function suscripcionLegada(planLegado?: string | null): Suscripcion {
   return {
-    plan: planLegado === 'enterprise' ? 'enterprise' : 'pro',
+    plan: planLegado === 'enterprise' || planLegado === 'firma' ? 'firma' : 'equipo',
     complementos: [],
     estado: 'activa',
     origen: 'manual',
@@ -59,24 +68,37 @@ export function demoVencida(s: Suscripcion | null | undefined, ahora: Date): boo
   return !!fin && fin.getTime() <= ahora.getTime();
 }
 
-/** Solo lectura: los datos se conservan pero no se escribe (hoy, solo demo vencida). */
+/** Vencida o cancelada (la demo caduca solo por su `periodoFin`). */
+function caducada(s: Suscripcion): boolean {
+  return s.plan !== 'demo' && (s.estado === 'vencida' || s.estado === 'cancelada');
+}
+
+/**
+ * Solo lectura: los datos se conservan y se leen, pero no se escribe. Así acaba toda
+ * suscripción que no está al día (nunca se baja de plan ni se ocultan datos):
+ * prueba vencida (o sin fecha), vencida, cancelada y demo con `periodoFin` alcanzado.
+ */
 export function soloLectura(s: Suscripcion | null | undefined, ahora: Date): boolean {
-  return demoVencida(s, ahora);
+  if (!s) return false;
+  if (s.plan === 'demo') return demoVencida(s, ahora);
+  if (caducada(s)) return true;
+  return s.estado === 'prueba' && !enPruebaVigente(s, ahora);
 }
 
 function clonar(d: Derechos): Derechos {
   return { funciones: { ...d.funciones }, limites: { ...d.limites } };
 }
 
-/** Derechos efectivos = plan ∪ complementos ∪ ajustes manuales (los ajustes mandan). */
-export function derechosEfectivos(s: Suscripcion | null | undefined, ahora: Date): Derechos {
+/**
+ * Derechos efectivos = plan ∪ complementos ∪ ajustes manuales (los ajustes mandan).
+ * La prueba da los derechos del plan elegido al alta; al caducar se conserva el plan
+ * (lo que cambia es `soloLectura`). `ahora` se mantiene en la firma por estabilidad del contrato.
+ */
+export function derechosEfectivos(s: Suscripcion | null | undefined, _ahora: Date): Derechos {
   const sus = s ?? suscripcionLegada();
+  const base = clonar(CATALOGO[normalizarPlan(sus.plan)]);
 
-  const caducada = sus.plan !== 'demo' && (sus.estado === 'vencida' || sus.estado === 'cancelada');
-  const planBase = enPruebaVigente(sus, ahora) ? 'pro' : caducada || demoVencida(sus, ahora) ? 'free' : sus.plan;
-  const base = clonar(CATALOGO[planBase] ?? CATALOGO.free);
-
-  if (!caducada) {
+  if (!caducada(sus)) {
     for (const id of sus.complementos ?? []) {
       const c = COMPLEMENTOS[id];
       if (!c) continue;

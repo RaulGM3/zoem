@@ -2,12 +2,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { CompanyService } from '../services/company.service';
 import type { Funcion, Limite, PlanId } from './catalogo';
 import {
-  demoVencida, derechosEfectivos, diasRestantes, enPruebaVigente, limiteDe, soloLectura, suscripcionLegada, tieneFuncion,
+  demoVencida, derechosEfectivos, diasRestantes, enPruebaVigente, limiteDe, normalizarPlan, soloLectura, suscripcionLegada,
+  tieneFuncion,
 } from './derechos';
 
 /**
  * Envoltorio con signals de la lógica pura de `derechos.ts`.
- * Lee la suscripción de la empresa activa; sin ella aplica la regla legada (pro).
+ * Lee la suscripción de la empresa activa; sin ella aplica la regla legada (equipo).
  * Mientras no hay empresa activa (cargando) no bloquea nada para evitar parpadeos de candado.
  */
 @Injectable({ providedIn: 'root' })
@@ -24,7 +25,8 @@ export class PlanService {
 
   readonly derechos = computed(() => derechosEfectivos(this.suscripcion(), this.ahora()));
 
-  readonly plan = computed<PlanId>(() => this.suscripcion()?.plan ?? 'pro');
+  /** Plan vigente: los valores antiguos guardados (pro, enterprise, free) se traducen. */
+  readonly plan = computed<PlanId>(() => normalizarPlan(this.suscripcion()?.plan));
 
   readonly enPrueba = computed(() => enPruebaVigente(this.suscripcion(), this.ahora()));
 
@@ -42,8 +44,8 @@ export class PlanService {
     return s?.plan === 'demo' && !this.demoVencida() ? diasRestantes(s.periodoFin, this.ahora()) : 0;
   });
 
-  /** Chip del toolbar: solo Free o prueba; oculto en pro, enterprise, demo y legadas. */
-  readonly mostrarMejora = computed(() => this.enPrueba() || this.plan() === 'free');
+  /** Chip del toolbar: en prueba o en solo lectura por suscripción caducada (la demo tiene su propia pantalla). */
+  readonly mostrarMejora = computed(() => this.enPrueba() || (this.soloLectura() && !this.demoVencida()));
 
   tiene(f: Funcion): boolean {
     return tieneFuncion(this.derechos(), f);

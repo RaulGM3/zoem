@@ -4,9 +4,11 @@ import { motivoBloqueoPlan, type ContextoBloqueo } from './bloqueo';
 import type { Limite, Suscripcion } from './catalogo';
 import { CupoAlmacenamientoError } from './almacenamiento-cupo.service';
 import { CupoIaAgotadoError } from '../agent/errores-ia';
+import { AJUSTES_RESTRINGIDOS } from './planes.testing';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
-const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual', ...p });
+const sus = (p: Partial<Suscripcion>): Suscripcion =>
+  ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ajustes: AJUSTES_RESTRINGIDOS, ...p });
 const err = (code: string) => Object.assign(new Error('x'), { name: 'FirebaseError', code });
 const denegado = err('permission-denied');
 
@@ -26,7 +28,7 @@ describe('motivoBloqueoPlan · cupos', () => {
   it('con cupo disponible es un error de rol/otra cosa => null', () => {
     expect(clasificar(denegado, { limite: 'casosActivos' }, sus({}), { casosActivos: 10 })).toBeNull();
   });
-  it('plan ilimitado (contactos free) nunca es un cupo', () => {
+  it('cupo ilimitado (contactos) nunca es un cupo', () => {
     expect(clasificar(denegado, { limite: 'contactos' }, sus({}), { contactos: 100_000 })).toBeNull();
   });
   it('cubre cada recurso con cupo', () => {
@@ -40,15 +42,12 @@ describe('motivoBloqueoPlan · cupos', () => {
   });
 });
 
-describe('motivoBloqueoPlan · funciones de pago', () => {
+describe('motivoBloqueoPlan · funciones quitadas por ajuste', () => {
   it('permission-denied en una función que el plan no incluye => funcion', () => {
     expect(clasificar(denegado, { funcion: 'tesoreria' }, sus({}))).toEqual({ tipo: 'funcion', recurso: 'tesoreria' });
   });
   it('si el plan sí la incluye => null (es un error de rol)', () => {
-    expect(clasificar(denegado, { funcion: 'tesoreria' }, sus({ plan: 'pro' }))).toBeNull();
-  });
-  it('un complemento la desbloquea', () => {
-    expect(clasificar(denegado, { funcion: 'tesoreria' }, sus({ complementos: ['tesoreria'] }))).toBeNull();
+    expect(clasificar(denegado, { funcion: 'tesoreria' }, sus({ plan: 'equipo', ajustes: undefined }))).toBeNull();
   });
   it('la función manda sobre el cupo si ambas aplican', () => {
     expect(clasificar(denegado, { funcion: 'facturacion', limite: 'casosActivos' }, sus({}), { casosActivos: 50 })?.tipo).toBe('funcion');

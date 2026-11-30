@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MejorarPlanModalComponent } from './mejorar-plan-modal';
 import type { PlanId } from '../../../core/planes/catalogo';
 
-async function montar(plan: PlanId = 'free', funcion: 'tesoreria' | null = 'tesoreria') {
+async function montar(plan: PlanId = 'esencial', funcion: 'tesoreria' | null = 'tesoreria') {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ imports: [MejorarPlanModalComponent] });
   const fixture = TestBed.createComponent(MejorarPlanModalComponent);
@@ -15,32 +15,32 @@ async function montar(plan: PlanId = 'free', funcion: 'tesoreria' | null = 'teso
 }
 
 describe('MejorarPlanModalComponent', () => {
-  it('lista free, pro y enterprise', async () => {
+  it('lista esencial, equipo y firma', async () => {
     const f = await montar();
     const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Free');
-    expect(el.textContent).toContain('Pro');
-    expect(el.textContent).toContain('Enterprise');
+    expect(el.textContent).toContain('Esencial');
+    expect(el.textContent).toContain('Equipo');
+    expect(el.textContent).toContain('Firma');
   });
 
   it('marca el plan actual y no ofrece mejorar a él', async () => {
-    const f = await montar('free');
+    const f = await montar('esencial');
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Tu plan actual');
     expect(el.querySelectorAll('button[data-solicitar]').length).toBe(2);
   });
 
   it('menciona la función que motivó el aviso', async () => {
-    const f = await montar('free', 'tesoreria');
+    const f = await montar('esencial', 'tesoreria');
     expect((f.nativeElement as HTMLElement).textContent).toContain('Tesorería');
   });
 
   it('emite el plan elegido', async () => {
-    const f = await montar('free');
+    const f = await montar('esencial');
     const elegidos: string[] = [];
     f.componentInstance.solicitar.subscribe((p) => elegidos.push(p));
-    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[data-solicitar="pro"]')!.click();
-    expect(elegidos).toEqual(['pro']);
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[data-solicitar="firma"]')!.click();
+    expect(elegidos).toEqual(['firma']);
   });
 
   it('emite closed al cerrar', async () => {
@@ -57,7 +57,7 @@ describe('MejorarPlanModalComponent', () => {
       TestBed.configureTestingModule({ imports: [MejorarPlanModalComponent] });
       const f = TestBed.createComponent(MejorarPlanModalComponent);
       f.componentRef.setInput('open', true);
-      f.componentRef.setInput('planActual', 'free');
+      f.componentRef.setInput('planActual', 'esencial');
       f.componentRef.setInput('motivo', motivo);
       f.componentRef.setInput('zona', 'Europe/Madrid');
       f.componentRef.setInput('ahora', new Date('2026-10-09T12:00:00Z'));
@@ -70,7 +70,7 @@ describe('MejorarPlanModalComponent', () => {
     it('muestra el titular de la causa, el medidor, "Hazte PRO" y "Ahora no"', async () => {
       const f = await conMotivo(cupo);
       const el = f.nativeElement as HTMLElement;
-      expect(el.querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Has usado tus 50 casos del plan Free');
+      expect(el.querySelector('[data-testid="titular-bloqueo"]')?.textContent).toContain('Has usado tus 50 casos del plan Esencial');
       expect(el.querySelector('app-cupo')).not.toBeNull();
       const botones = Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim());
       expect(botones).toContain('Hazte PRO');
@@ -82,7 +82,7 @@ describe('MejorarPlanModalComponent', () => {
       expect(h.getAttribute('tabindex')).toBe('-1');
       expect(document.activeElement).toBe(h);
     });
-    it('"Hazte PRO" emite solicitar(pro) y "Ahora no" cierra', async () => {
+    it('"Hazte PRO" emite solicitar(siguiente plan) y "Ahora no" cierra', async () => {
       const f = await conMotivo(cupo);
       const el = f.nativeElement as HTMLElement;
       const eventos: string[] = [];
@@ -90,7 +90,7 @@ describe('MejorarPlanModalComponent', () => {
       f.componentInstance.closed.subscribe(() => eventos.push('closed'));
       (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Hazte PRO') as HTMLButtonElement).click();
       (Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Ahora no') as HTMLButtonElement).click();
-      expect(eventos).toEqual(['solicitar:pro', 'closed']);
+      expect(eventos).toEqual(['solicitar:equipo', 'closed']);
     });
     it('función y demo terminada: sin medidor', async () => {
       const a = await conMotivo({ tipo: 'funcion', recurso: 'tesoreria' });

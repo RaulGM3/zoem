@@ -5,36 +5,44 @@ import type { Suscripcion } from './catalogo';
 const ahora = new Date('2026-10-09T12:00:00Z');
 const manana = new Date('2026-10-10T12:00:00Z');
 const ayer = new Date('2026-10-08T12:00:00Z');
-const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual', ...p });
+const sus = (p: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ...p });
 
 describe('derechosParaDoc', () => {
   it('sin suscripcion (empresa legada) => null: no se restringe nada', () => {
     expect(derechosParaDoc(undefined, ahora)).toBeNull();
   });
 
-  it('free activa: funciones y cupos, sin transición', () => {
-    const d = derechosParaDoc(sus({ plan: 'free' }), ahora)!;
-    expect(d.funciones.tesoreria).toBe(false);
-    expect(d.funciones.contactos).toBe(true);
-    expect(d.limites).toMatchObject({ usuarios: 1, plantillas: 5, accionesMes: 15, contactos: null });
+  it('esencial activa: todas las funciones, cupos ocultos (null = ilimitado), sin transición', () => {
+    const d = derechosParaDoc(sus({ plan: 'esencial' }), ahora)!;
+    expect(d.funciones.tesoreria).toBe(true);
+    expect(d.limites).toMatchObject({ usuarios: null, plantillas: null, accionesMes: null, documentosMB: 102_400, iaMensajesMes: 500 });
     expect(d.soloLectura).toBe(false);
     expect(d.hasta).toBeNull();
     expect(d.despues).toBeNull();
   });
 
-  it('prueba vigente: todo abierto hasta periodoFin y luego el plan declarado', () => {
-    const d = derechosParaDoc(sus({ plan: 'free', estado: 'prueba', periodoFin: manana }), ahora)!;
-    expect(d.funciones.tesoreria).toBe(true);
+  it('prueba vigente: plan elegido hasta periodoFin y luego el mismo plan en solo lectura', () => {
+    const d = derechosParaDoc(sus({ plan: 'esencial', estado: 'prueba', periodoFin: manana }), ahora)!;
+    expect(d.soloLectura).toBe(false);
+    expect(d.limites.documentosMB).toBe(102_400);
     expect(d.hasta).toEqual(manana);
-    expect(d.despues!.funciones.tesoreria).toBe(false);
-    expect(d.despues!.limites.usuarios).toBe(1);
-    expect(d.despues!.soloLectura).toBe(false);
+    expect(d.despues!.soloLectura).toBe(true);
+    expect(d.despues!.limites).toEqual(d.limites);
+    expect(d.despues!.funciones).toEqual(d.funciones);
   });
 
-  it('prueba vencida aún sin persistir: ya es free', () => {
-    const d = derechosParaDoc(sus({ plan: 'free', estado: 'prueba', periodoFin: ayer }), ahora)!;
-    expect(d.funciones.tesoreria).toBe(false);
+  it('prueba vencida aún sin persistir: ya es solo lectura', () => {
+    const d = derechosParaDoc(sus({ plan: 'esencial', estado: 'prueba', periodoFin: ayer }), ahora)!;
+    expect(d.soloLectura).toBe(true);
     expect(d.hasta).toBeNull();
+  });
+
+  it('vencida o cancelada: solo lectura con el mismo plan', () => {
+    for (const estado of ['vencida', 'cancelada'] as const) {
+      const d = derechosParaDoc(sus({ plan: 'firma', estado }), ahora)!;
+      expect(d.soloLectura).toBe(true);
+      expect(d.limites.documentosMB).toBe(1_048_576);
+    }
   });
 
   it('demo vigente: todo abierto, cupos bajos, y a partir de periodoFin solo lectura', () => {
@@ -53,20 +61,20 @@ describe('derechosParaDoc', () => {
   });
 
   it('periodoUso: mes en la zona de la empresa (por defecto Europe/Madrid)', () => {
-    const d = derechosParaDoc(sus({ plan: 'free' }), ahora)!;
+    const d = derechosParaDoc(sus({ plan: 'esencial' }), ahora)!;
     expect(d.periodoUso!.clave).toBe('2026-10');
     expect(d.periodoUso!.inicio).toEqual(new Date('2026-09-30T22:00:00Z'));
     expect(d.periodoUso!.fin).toEqual(new Date('2026-10-31T23:00:00Z'));
-    const bog = derechosParaDoc(sus({ plan: 'free' }), new Date('2026-11-01T03:00:00Z'), 'America/Bogota')!;
+    const bog = derechosParaDoc(sus({ plan: 'esencial' }), new Date('2026-11-01T03:00:00Z'), 'America/Bogota')!;
     expect(bog.periodoUso!.clave).toBe('2026-10'); // en Bogotá (UTC-5) aún son las 22:00 del 31/10
     expect(bog.periodoUso!.fin).toEqual(new Date('2026-11-01T05:00:00Z'));
   });
 
   it('ajustes: ilimitado (null) y cupos manuales se respetan', () => {
-    const d = derechosParaDoc(sus({ plan: 'free', ajustes: { limites: { usuarios: null, plantillas: 9 }, funciones: { tesoreria: true } } }), ahora)!;
+    const d = derechosParaDoc(sus({ plan: 'esencial', ajustes: { limites: { usuarios: null, plantillas: 9 }, funciones: { tesoreria: false } } }), ahora)!;
     expect(d.limites.usuarios).toBeNull();
     expect(d.limites.plantillas).toBe(9);
-    expect(d.funciones.tesoreria).toBe(true);
+    expect(d.funciones.tesoreria).toBe(false);
   });
 });
 
@@ -75,7 +83,7 @@ describe('igualesDerechos', () => {
     const a = derechosParaDoc(sus({ plan: 'demo', periodoFin: manana }), ahora)!;
     const b = derechosParaDoc(sus({ plan: 'demo', periodoFin: new Date(manana) }), ahora)!;
     expect(igualesDerechos(a, b)).toBe(true);
-    expect(igualesDerechos(a, derechosParaDoc(sus({ plan: 'pro' }), ahora)!)).toBe(false);
+    expect(igualesDerechos(a, derechosParaDoc(sus({ plan: 'equipo' }), ahora)!)).toBe(false);
     expect(igualesDerechos(null, a)).toBe(false);
     expect(igualesDerechos(undefined, null)).toBe(true);
   });
@@ -88,10 +96,10 @@ describe('igualesDerechos', () => {
     expect(igualesDerechos(reordenado, a)).toBe(true);
   });
   it('detecta cambio de zona o de mes en periodoUso', () => {
-    const base = derechosParaDoc(sus({ plan: 'free' }), ahora)!;
-    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'free' }), new Date('2026-10-20T00:00:00Z'))!)).toBe(true);
-    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'free' }), ahora, 'America/Bogota')!)).toBe(false);
-    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'free' }), new Date('2026-11-05T00:00:00Z'))!)).toBe(false);
+    const base = derechosParaDoc(sus({ plan: 'esencial' }), ahora)!;
+    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'esencial' }), new Date('2026-10-20T00:00:00Z'))!)).toBe(true);
+    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'esencial' }), ahora, 'America/Bogota')!)).toBe(false);
+    expect(igualesDerechos(base, derechosParaDoc(sus({ plan: 'esencial' }), new Date('2026-11-05T00:00:00Z'))!)).toBe(false);
     // un doc guardado antes de existir periodoUso se reescribe
     const { periodoUso: _omitido, ...sinPeriodo } = base;
     expect(igualesDerechos(sinPeriodo, base)).toBe(false);

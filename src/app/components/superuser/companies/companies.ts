@@ -25,9 +25,16 @@ import { geoParaGuardar, nombreRegion, verifactuDisponible } from '../../../core
 import { SuperuserService } from '../../../services/superuser';
 import { ToastService } from '../../../core/services/toast.service';
 import { CompanyService } from '../../../core/services/company.service';
-import { COMPLEMENTOS, type ComplementoId } from '../../../core/planes/catalogo';
+import { COMPLEMENTOS, type ComplementoId, type PlanId } from '../../../core/planes/catalogo';
+import { normalizarPlan } from '../../../core/planes/derechos';
 import { etiquetasEmpresa } from '../../../core/planes/etiquetas-empresa';
 import { formDesdeSuscripcion, suscripcionDesdeForm } from '../../../core/planes/suscripcion-form';
+
+/** Campo `plan` legado de la empresa -> opción del selector (traduce free/pro/enterprise). */
+function planComercial(plan: string | undefined): Company['plan'] {
+  const p = normalizarPlan(plan);
+  return p === 'demo' ? 'equipo' : p;
+}
 
 @Component({
   selector: 'app-companies',
@@ -115,12 +122,12 @@ export class CompaniesComponent {
     cif: [''],
     website: [''],
     descripcion: [''],
-    plan: ['free' as Company['plan'], Validators.required],
+    plan: ['equipo' as Company['plan'], Validators.required],
     status: ['active' as Company['status'], Validators.required],
     verifactuEnabled: [false],
     verifactuSandbox: [true],
-    // Suscripción (plan comercial real). Vacío = sin suscripción → empresa legada, equivale a Pro.
-    susPlan: ['' as 'free' | 'pro' | 'enterprise' | 'demo' | ''],
+    // Suscripción (plan comercial real). Vacío = sin suscripción → empresa legada, equivale a Equipo.
+    susPlan: ['' as PlanId | ''],
     susEstado: ['activa' as 'prueba' | 'activa' | 'vencida' | 'cancelada'],
     susPeriodoFin: [''],
   });
@@ -159,7 +166,7 @@ export class CompaniesComponent {
 
   openCreate(): void {
     this.editingId.set(null);
-    this.form.reset({ pais: 'ES', region: 'madrid', moneda: 'EUR', rubro: 'abogados', tipoPersona: 'juridica', plan: 'free', status: 'active', verifactuEnabled: false, verifactuSandbox: true });
+    this.form.reset({ pais: 'ES', region: 'madrid', moneda: 'EUR', rubro: 'abogados', tipoPersona: 'juridica', plan: 'equipo', status: 'active', verifactuEnabled: false, verifactuSandbox: true });
     this.complementosSel.set([]);
     this.tipoPersona.set('juridica');
     this.pais.set('ES');
@@ -192,7 +199,7 @@ export class CompaniesComponent {
       cif: company.cif ?? '',
       website: company.website ?? '',
       descripcion: company.descripcion ?? '',
-      plan: company.plan,
+      plan: planComercial(company.plan),
       status: company.status,
       verifactuEnabled: company.verifactu?.enabled ?? false,
       verifactuSandbox: company.verifactu?.sandbox ?? true,

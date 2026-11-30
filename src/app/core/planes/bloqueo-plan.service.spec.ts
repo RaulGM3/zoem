@@ -9,12 +9,14 @@ import { MejoraPlanService } from './mejora-plan.service';
 import { PlanService } from './plan.service';
 import { UsoService } from './uso.service';
 import { CompanyService } from '../services/company.service';
+import { AJUSTES_RESTRINGIDOS } from './planes.testing';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
 const denegado = Object.assign(new Error('x'), { code: 'permission-denied' });
 
 describe('BloqueoPlanService', () => {
-  const suscripcion = signal<Suscripcion>({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual' });
+  const restringida: Suscripcion = { plan: 'esencial', complementos: [], estado: 'activa', origen: 'manual', ajustes: AJUSTES_RESTRINGIDOS };
+  const suscripcion = signal<Suscripcion>(restringida);
   let usos: Partial<Record<Limite, number>>;
   let url: string;
   let mejora: MejoraPlanService;
@@ -23,7 +25,7 @@ describe('BloqueoPlanService', () => {
   beforeEach(() => {
     usos = {};
     url = '/casos';
-    suscripcion.set({ plan: 'free', complementos: [], estado: 'activa', origen: 'manual' });
+    suscripcion.set(restringida);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [

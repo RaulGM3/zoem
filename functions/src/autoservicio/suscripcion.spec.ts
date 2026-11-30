@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   DIAS_DEMO, DIAS_PRUEBA, debeExpirar, demoExpirada, esEmpresaDemo, expirar, suscripcionDemo, suscripcionInicial,
 } from './suscripcion';
+import { derechosEfectivos, soloLectura } from '../planes/derechos';
+import { derechosParaDoc } from '../planes/derechosDoc';
+import type { Suscripcion } from '../planes/catalogo';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
 
 describe('suscripcionInicial', () => {
-  it('es una prueba free de 14 días', () => {
+  it('es una prueba de 14 días del plan equipo', () => {
     const s = suscripcionInicial(ahora);
-    expect(s).toMatchObject({ plan: 'free', estado: 'prueba', complementos: [], origen: 'free' });
+    expect(s).toMatchObject({ plan: 'equipo', estado: 'prueba', complementos: [], origen: 'free' });
     expect(s.periodoFin.toISOString()).toBe('2026-10-23T12:00:00.000Z');
     expect(DIAS_PRUEBA).toBe(14);
   });
@@ -58,11 +61,18 @@ describe('debeExpirar', () => {
 });
 
 describe('expirar', () => {
-  it('pasa a activa conservando el plan declarado y borrando periodoFin', () => {
-    expect(expirar({ plan: 'free', estado: 'prueba', complementos: [], origen: 'free' })).toEqual({
-      'suscripcion.estado': 'activa',
-      'suscripcion.periodoFin': null,
+  it('pasa a vencida conservando el plan y periodoFin (queda en solo lectura, nunca se baja de plan)', () => {
+    expect(expirar({ plan: 'equipo', estado: 'prueba', complementos: [], origen: 'free' })).toEqual({
+      'suscripcion.estado': 'vencida',
     });
+  });
+  it('una prueba del alta, cerrada por el scheduler, sigue en solo lectura (también en las rules)', () => {
+    const s = suscripcionInicial(ahora) as Suscripcion;
+    const despues = new Date(new Date(s.periodoFin as Date).getTime() + 1000);
+    const cerrada = { ...s, estado: expirar(s)['suscripcion.estado'] } as Suscripcion;
+    expect(soloLectura(cerrada, despues)).toBe(true);
+    expect(derechosParaDoc(cerrada, despues)!.soloLectura).toBe(true);
+    expect(derechosEfectivos(cerrada, despues)).toEqual(derechosEfectivos({ ...s, estado: 'activa' } as Suscripcion, despues));
   });
 });
 

@@ -29,11 +29,6 @@ export const FUNCIONES: readonly Funcion[] = [
   'facturacion', 'tesoreria', 'recepcionIA', 'informes', 'agenteIA', 'usuariosMultiples', 'rolesPersonalizados',
 ];
 
-/** Funciones que el plan Free NO incluye: se muestran bloqueadas con aviso de mejora. */
-export const FUNCIONES_DE_PAGO: readonly Funcion[] = [
-  'facturacion', 'tesoreria', 'recepcionIA', 'informes', 'agenteIA', 'usuariosMultiples', 'rolesPersonalizados',
-];
-
 export type Limite =
   | 'usuarios' | 'plantillas' | 'accionesMes' | 'iaMensajesMes' | 'documentosMB' | 'casosActivos' | 'contactos';
 
@@ -46,8 +41,15 @@ export interface Derechos {
   limites: Record<Limite, number>;
 }
 
-export type PlanId = 'free' | 'pro' | 'enterprise' | 'demo';
-export type ComplementoId = 'tesoreria' | 'usuariosExtra5';
+/**
+ * `demo` es el despacho de ejemplo (temporal). Los planes de pago van por tamaño del equipo
+ * (1-3, 4-10 y 11+ personas). Valores antiguos guardados (`free`, `pro`, `enterprise`) los traduce
+ * `normalizarPlan` en derechos.ts; un valor desconocido cae a `equipo`.
+ */
+export type PlanId = 'demo' | 'esencial' | 'equipo' | 'firma';
+export type PlanPago = Exclude<PlanId, 'demo'>;
+export const PLANES_PAGO: readonly PlanPago[] = ['esencial', 'equipo', 'firma'];
+export type ComplementoId = 'tesoreria' | 'usuariosExtra5' | 'recepcionIATarifaPlana';
 export type EstadoSuscripcion = 'prueba' | 'activa' | 'vencida' | 'cancelada';
 export type OrigenSuscripcion = 'free' | 'stripe' | 'manual';
 
@@ -73,31 +75,23 @@ export interface Suscripcion {
 const todas = (valor: boolean): Record<Funcion, boolean> =>
   Object.fromEntries(FUNCIONES.map((f) => [f, valor])) as Record<Funcion, boolean>;
 
-const FUNCIONES_FREE: Record<Funcion, boolean> = {
-  ...todas(false),
-  contactos: true, casos: true, calendario: true, plazos: true,
-  documentos: true, plantillas: true, acciones: true, ia: true,
-};
-
-const ILIMITADO: Record<Limite, number> = {
-  usuarios: Infinity, plantillas: Infinity, accionesMes: Infinity,
-  iaMensajesMes: Infinity, documentosMB: Infinity, casosActivos: Infinity, contactos: Infinity,
-};
+/**
+ * Todos los planes de pago incluyen todas las funciones. Solo hay cupos ocultos de uso justo
+ * (almacenamiento en MB binarios: 100 GB, 500 GB, 1 TB; y mensajes de IA al mes); el resto es ilimitado.
+ * Al caducar (prueba vencida, vencida o cancelada) se conserva el plan en solo lectura: nunca se baja de plan.
+ */
+const plan = (documentosMB: number, iaMensajesMes: number): Derechos => ({
+  funciones: todas(true),
+  limites: {
+    usuarios: Infinity, plantillas: Infinity, accionesMes: Infinity,
+    iaMensajesMes, documentosMB, casosActivos: Infinity, contactos: Infinity,
+  },
+});
 
 export const CATALOGO: Record<PlanId, Derechos> = {
-  free: {
-    funciones: FUNCIONES_FREE,
-    limites: {
-      usuarios: 1, plantillas: 5, accionesMes: 15, iaMensajesMes: 30, documentosMB: 500, casosActivos: 50, contactos: Infinity,
-    },
-  },
-  pro: {
-    funciones: todas(true),
-    limites: {
-      usuarios: 10, plantillas: 100, accionesMes: 1000, iaMensajesMes: 1000, documentosMB: 20_000, casosActivos: Infinity, contactos: Infinity,
-    },
-  },
-  enterprise: { funciones: todas(true), limites: ILIMITADO },
+  esencial: plan(102_400, 500),
+  equipo: plan(512_000, 1500),
+  firma: plan(1_048_576, 4000),
   /**
    * Despacho de ejemplo: TODAS las funciones (para probarlas) pero USO acotado, para que no
    * se use como despacho real gratis. Los cupos de casos/contactos/plantillas cuentan solo lo
@@ -121,4 +115,19 @@ export interface Complemento {
 export const COMPLEMENTOS: Record<ComplementoId, Complemento> = {
   tesoreria: { nombre: 'Tesorería', funciones: { tesoreria: true } },
   usuariosExtra5: { nombre: '+5 usuarios', funciones: { usuariosMultiples: true }, limitesExtra: { usuarios: 5 } },
+  /** Solo se factura (precio y minutos en TARIFA_PLANA_RECEPCION_IA): no cambia derechos. */
+  recepcionIATarifaPlana: { nombre: 'Recepción IA · tarifa plana' },
+};
+
+/** Precio mensual sin IVA. El mismo número en USD (LatAm) y en EUR (España). */
+export const PRECIO_MENSUAL: Record<PlanPago, number> = { esencial: 49.99, equipo: 149.99, firma: 399.99 };
+
+/** Recepción IA por uso: precio por minuto (se cuenta por segundos y se pasa a minutos a fin de mes). */
+export const PRECIO_MINUTO_RECEPCION_IA = 0.14;
+
+/** Complemento opcional: minutos incluidos al mes; los que pasen se cobran a PRECIO_MINUTO_RECEPCION_IA. */
+export const TARIFA_PLANA_RECEPCION_IA: Record<PlanPago, { precio: number; minutosMes: number }> = {
+  esencial: { precio: 24.99, minutosMes: 250 },
+  equipo: { precio: 74.99, minutosMes: 750 },
+  firma: { precio: 199.99, minutosMes: 2000 },
 };

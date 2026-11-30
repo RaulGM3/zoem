@@ -362,9 +362,9 @@
               formControlName="plan"
               class="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none"
             >
-              <option value="free">Free</option>
-              <option value="pro">Pro</option>
-              <option value="enterprise">Enterprise</option>
+              <option value="esencial">Esencial</option>
+              <option value="equipo">Equipo</option>
+              <option value="firma">Firma</option>
             </select>
           </div>
           <div>
@@ -384,16 +384,16 @@
         <!-- Suscripción -->
         <fieldset class="space-y-3 rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-3">
           <legend class="px-1 text-sm font-medium text-slate-200">Suscripción</legend>
-          <p class="text-xs text-slate-500">Sin plan = empresa legada: se trata como Pro (no pierde funciones).</p>
+          <p class="text-xs text-slate-500">Sin plan = empresa legada: se trata como Equipo (no pierde funciones).</p>
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label for="co-sus-plan" class="mb-1 block text-xs font-medium text-slate-400">Plan</label>
               <select id="co-sus-plan" formControlName="susPlan"
                 class="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
                 <option value="">Sin suscripción (legada)</option>
-                <option value="free">Free</option>
-                <option value="pro">Pro</option>
-                <option value="enterprise">Enterprise</option>
+                <option value="esencial">Esencial</option>
+                <option value="equipo">Equipo</option>
+                <option value="firma">Firma</option>
                 <option value="demo">Demo</option>
               </select>
             </div>

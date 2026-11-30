@@ -23,10 +23,13 @@ export interface EmpresaConSuscripcion {
   suscripcion?: Partial<SuscripcionDoc>;
 }
 
-/** Reverse trial del autoservicio: Pro durante 14 días (derechos lo resuelve el cliente) y luego Free. */
+/**
+ * Prueba del autoservicio: 14 días con el plan del despacho; al vencer queda en solo lectura.
+ * Hasta que el alta pregunte el tamaño del equipo, el plan es `equipo`.
+ */
 export function suscripcionInicial(ahora: Date) {
   return {
-    plan: 'free' as const,
+    plan: 'equipo' as const,
     estado: 'prueba' as const,
     periodoFin: new Date(ahora.getTime() + DIAS_PRUEBA * MS_DIA),
     complementos: [] as ComplementoId[],
@@ -65,11 +68,11 @@ export function debeExpirar(empresa: EmpresaConSuscripcion, ahora: Date): boolea
 }
 
 /**
- * Parche (dot-paths) que cierra la prueba: queda 'activa' con el plan declarado
- * (free en autoservicio), así los derechos pasan a ser los de ese plan.
+ * Parche (dot-paths) que cierra la prueba: queda 'vencida' con el mismo plan, es decir, en solo
+ * lectura (nunca se baja de plan ni se ocultan datos). `periodoFin` se conserva como registro.
  */
 export function expirar(_s: SuscripcionDoc): Record<string, unknown> {
-  return { 'suscripcion.estado': 'activa', 'suscripcion.periodoFin': null };
+  return { 'suscripcion.estado': 'vencida' };
 }
 
 /** Demo cuyo `periodoFin` ya llegó: se conservan los datos pero solo en lectura. */

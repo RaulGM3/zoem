@@ -29,8 +29,8 @@ describe('ChipPlanComponent', () => {
     return f.nativeElement as HTMLElement;
   };
 
-  it('Free: "Free · Mejorar"', () => {
-    expect(montar().querySelector('button')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Free · Mejorar');
+  it('solo lectura: "Solo lectura · Mejorar"', () => {
+    expect(montar().querySelector('button')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Solo lectura · Mejorar');
   });
 
   it('prueba: "Prueba · N días"', () => {

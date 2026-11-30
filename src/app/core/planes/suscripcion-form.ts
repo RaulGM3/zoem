@@ -1,7 +1,7 @@
 import type { ComplementoId, EstadoSuscripcion, PlanId, Suscripcion } from './catalogo';
-import { aFecha } from './derechos';
+import { aFecha, normalizarPlan } from './derechos';
 
-/** Valores del formulario de superuser. `plan: ''` = sin suscripción (empresa legada, equivale a Pro). */
+/** Valores del formulario de superuser. `plan: ''` = sin suscripción (empresa legada, equivale a Equipo). */
 export interface SuscripcionForm {
   plan: PlanId | '';
   estado: EstadoSuscripcion;
@@ -27,7 +27,7 @@ export function formDesdeSuscripcion(s: Suscripcion | undefined): SuscripcionFor
   if (!s) return { plan: '', estado: 'activa', periodoFin: '', complementos: [] };
   const fin = aFecha(s.periodoFin);
   return {
-    plan: s.plan,
+    plan: normalizarPlan(s.plan),
     estado: s.estado,
     periodoFin: fin ? fin.toISOString().slice(0, 10) : '',
     complementos: [...s.complementos],

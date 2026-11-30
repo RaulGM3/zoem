@@ -1,0 +1,40 @@
+# planes-sin-free
+
+Objective: replace free/pro/enterprise with demo/esencial/equipo/firma; expiry means read-only, never a downgrade.
+Branch: feat/suscripciones · Delivery: ask-on-risk, one commit per phase · Runners: `ng test` (app), `cd functions && npx vitest run`, `npm run test:rules`.
+
+## Specs
+
+Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. The original user wording lives in those memories.
+
+- S1 Catalog (mirrored app<->functions, pure data): plans demo/esencial/equipo/firma, prices 49.99/149.99/399.99 (monthly; USD in LatAm, EUR in Spain, same number; Spain excludes IVA). Caps documentosMB 102400/512000/1048576 and iaMensajesMes 500/1500/4000; everything else unlimited. Every plan gets every function. Add-on `recepcionIATarifaPlana` priced 24.99/74.99/199.99 with caps of 250/750/2000 minutes; the pay-per-use rate is 0.14/min. Remove `free` and FUNCIONES_DE_PAGO. The demo plan is unchanged.
+- S2 derechosEfectivos: the trial uses the tier chosen at signup. An expired trial, caducada or cancelled keeps the same plan with soloLectura=true. An unknown plan falls back to equipo. Legacy values map pro->equipo and enterprise->firma.
+- S3 suscripcionInicial takes the tier from a new AltaEmpresa field `personas` (1-3/4-10/11+). Fix expirar() so it no longer sets estado 'activa'.
+- S4 Seconds counter: a trigger on `llamadas` maps agentId -> agentMappings.companyId and increments `uso/{yyyy-mm}.recepcionIASegundos`. It only counts: no enforcement and no charging. A call without a mapping is logged and skipped, never thrown.
+- S5 AgentChatService.historial(): send only the last 4 visible messages.
+- S6 UI: a team-size question in /bienvenida ("¿cuántas personas trabajan en el despacho?" 1-3 / 4-10 / 11+), new plan labels and texts, no free messaging. The "Elegir plan/Mejorar" CTA stays a no-op hook.
+- S7 Migration script (`--dry-run`, idempotent, batch 400): pro->equipo, enterprise->firma, missing suscripcion->equipo; stores `planAnterior`.
+- Out of scope: Stripe and charging, enforcement of minute caps, CTA behaviour, showing caps in the UI.
+
+## Tasks
+
+- [x] T1 · S1, S2 · inline · Phase 1: catalog + pure derechos (both copies) + sincronia.spec, plus the minimum consumer changes needed to compile (PlanId users).
+- [ ] T2 · S3 · inline · Phase 2: server + rules (suscripcion.ts, expirarPruebas, validar/construir/crearEmpresa, derechosDoc, rules-tests).
+- [ ] T3 · S4, S5 · inline · Phase 3: minutes trigger + history trim.
+- [ ] T4 · S6 · inline · Phase 4: UI (bienvenida, textos-mejora/bloqueo, aviso-prueba, superuser companies).
+- [ ] T5 · S7 · inline · Phase 5: scripts/backfill-plan-tier.mjs + lib.
+
+## Log
+
+- L1 (2026-11-30) User: "En qué íbamos en cuanto a las suscripciones mensuales?" then "dale, empieza con la fase 1".
+- L2 Routing: all tasks inline (no Writer trigger: phases depend on each other). Risk for T1: item 2 (soloLectura feeds the security rules through derechosDoc).
+- L3 T1 decisions: keep the existing `tesoreria`/`usuariosExtra5` add-ons (no-ops now; unknown ids are already skipped). `OrigenSuscripcion 'free'` changes in T2 together with suscripcionInicial. A trial without periodoFin still counts as expired, so it becomes read-only.
+- L4 T1 implemented. RED observed (functions: normalizarPlan missing; app: PlanId type errors). GREEN: app `ng test` 3003/3003, functions vitest 630/630 + tsc clean, `tsc -p tsconfig.app.json` clean, `npm run test:rules` 149/149.
+  - `normalizarPlan` (derechos.ts, both copies) uses Object.hasOwn, so prototype keys fall back to equipo.
+  - suscripcionInicial starts on `equipo` until T2 adds `personas`.
+  - Blocking tests now restrict through superuser `ajustes` (`src/app/core/planes/planes.testing.ts` AJUSTES_RESTRINGIDOS = the old free limits), because no plan removes functions any more.
+  - Minimum UI changes needed to compile: NOMBRE_PLAN, PLANES_INFO (3 tiers), the modal suggests the next tier, chip "Solo lectura · Mejorar", superuser selects, PlanService.mostrarMejora = enPrueba || (soloLectura && !demoVencida).
+  - New rules tests: an expired trial is read-only; vencida and cancelada are read-only.
+  - Size: about 960 changed lines (mostly specs), above the 400 heuristic, because changing the PlanId type forces every consumer to change in one unit.
+- L5 Pending for T4: "Hazte PRO" and "Esta función está en el plan Pro" copy, the "Pro" sidebar badges, and `almacenamiento()` in textos-bloqueo printing "102400 MB" (it uses decimal GB).
+- L6 T1 independent verifier: S1 PASS, S2 PASS. One blocker: expirar() still wrote estado 'activa', which would make expired trials writable Equipo companies. Pulled into T1: expirar() now writes 'vencida' and keeps periodoFin. Regression tests added (suscripcion.spec end-to-end; derechos.spec "activa never read-only"). Functions 631/631, app 3006/3008: the 2 failures are in toast.service and error.service, which someone else is editing in this working tree at the same time (not part of this change; left uncommitted).
