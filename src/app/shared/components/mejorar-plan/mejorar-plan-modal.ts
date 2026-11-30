@@ -1,7 +1,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, input, output, viewChild } from '@angular/core';
-import type { Funcion, PlanId } from '../../../core/planes/catalogo';
+import type { CodigoPais } from '../../../core/paises/catalogo-paises';
+import { PLANES_PAGO, type Funcion, type PlanId, type PlanPago } from '../../../core/planes/catalogo';
 import type { MotivoBloqueo } from '../../../core/planes/bloqueo';
 import { ZONA_POR_DEFECTO } from '../../../core/planes/periodo';
+import { precioPlan, type PrecioPlan } from '../../../core/planes/precio-plan';
 import { textosBloqueo } from '../../../core/planes/textos-bloqueo';
 import { PLANES_INFO, textosMejora } from '../../../core/planes/textos-mejora';
 import { CupoComponent } from '../cupo/cupo';
@@ -14,9 +16,9 @@ const ETIQUETA_CUPO: Record<string, string> = {
 
 /**
  * Modal de comparación de planes. Presentacional: no sabe cómo se paga; emite
- * `solicitar(plan)` y el contenedor decide (hoy un aviso, en la fase 4 Stripe Checkout).
+ * `solicitar(plan)` y el contenedor decide (hoy la solicitud de activación; más adelante Stripe Checkout).
  */
-const SIGUIENTE_PLAN: Record<PlanId, PlanId> = { demo: 'equipo', esencial: 'equipo', equipo: 'firma', firma: 'firma' };
+const SIGUIENTE_PLAN: Record<PlanId, PlanPago> = { demo: 'equipo', esencial: 'equipo', equipo: 'firma', firma: 'firma' };
 
 @Component({
   selector: 'app-mejorar-plan-modal',
@@ -54,6 +56,10 @@ const SIGUIENTE_PLAN: Record<PlanId, PlanId> = { demo: 'equipo', esencial: 'equi
             <div>
               <h3 [id]="'plan-' + p.id" class="text-base font-semibold" style="color:var(--text-strong)">{{ p.nombre }}</h3>
               <p class="text-xs" style="color:var(--text-muted)">{{ p.resumen }}</p>
+              <p class="mt-2 text-xs" style="color:var(--text-body)" [attr.data-precio]="p.id">
+                <span class="text-xl font-semibold" style="color:var(--text-strong)">{{ precios()[p.id].importe }}</span>
+                {{ precios()[p.id].detalle }}
+              </p>
             </div>
             <ul class="flex-1 list-disc space-y-1 pl-4" style="color:var(--text-body)">
               @for (pt of p.puntos; track pt) { <li>{{ pt }}</li> }
@@ -95,8 +101,11 @@ export class MejorarPlanModalComponent {
 
   private readonly titular = viewChild<ElementRef<HTMLElement>>('titular');
 
+  /** País del despacho: decide la moneda del precio (España en euros + IVA; el resto en dólares). */
+  readonly pais = input<CodigoPais>('ES');
+
   readonly closed = output<void>();
-  readonly solicitar = output<PlanId>();
+  readonly solicitar = output<PlanPago>();
 
   constructor() {
     // El diálogo abre con el foco en su primer control; con causa, el titular lo anuncia primero.
@@ -107,10 +116,14 @@ export class MejorarPlanModalComponent {
    * Plan que pide el botón principal: el del despacho si aún no lo paga (`eligeActual`); si no, el siguiente
    * por tamaño. La demo no tiene tarjeta propia y propone Equipo.
    */
-  protected readonly planSugerido = computed<PlanId>(() => {
+  protected readonly planSugerido = computed<PlanPago>(() => {
     const actual = this.planActual();
-    return this.eligeActual() && this.planes.some((p) => p.id === actual) ? actual : SIGUIENTE_PLAN[actual];
+    return this.eligeActual() && actual !== 'demo' ? actual : SIGUIENTE_PLAN[actual];
   });
+
+  protected readonly precios = computed(
+    () => Object.fromEntries(PLANES_PAGO.map((p) => [p, precioPlan(p, this.pais())])) as Record<PlanPago, PrecioPlan>,
+  );
 
   protected readonly textoBloqueo = computed(() => {
     const m = this.motivo();

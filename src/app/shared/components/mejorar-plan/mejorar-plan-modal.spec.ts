@@ -65,6 +65,18 @@ describe('MejorarPlanModalComponent', () => {
     expect(elegidos).toEqual(['equipo']);
   });
 
+  it('enseña el precio mensual de cada plan: euros + IVA en España, dólares en el resto', async () => {
+    const plano = (s: string | null | undefined) => (s ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+    const f = await montar('esencial');
+    const precio = (id: string) => plano((f.nativeElement as HTMLElement).querySelector(`[data-precio="${id}"]`)?.textContent);
+    expect(precio('esencial')).toBe('49,99 € al mes + IVA');
+    expect(precio('equipo')).toBe('149,99 € al mes + IVA');
+    expect(precio('firma')).toBe('399,99 € al mes + IVA');
+    f.componentRef.setInput('pais', 'CO');
+    f.detectChanges();
+    expect(precio('equipo')).toBe('US$ 149,99 al mes');
+  });
+
   it('menciona la función que motivó el aviso', async () => {
     const f = await montar('esencial', 'tesoreria');
     expect((f.nativeElement as HTMLElement).textContent).toContain('Tesorería');
