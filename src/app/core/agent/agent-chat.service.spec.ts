@@ -99,6 +99,23 @@ describe('AgentChatService — conversación simple', () => {
     expect(chat.pensando()).toBe(false);
   });
 
+  it('al modelo solo le reenvía los 4 últimos mensajes visibles, más la pregunta nueva', async () => {
+    const { chat, ai } = setup([{ text: 'ok' }]);
+    for (const t of ['uno', 'dos', 'tres', 'cuatro']) await chat.send(t);
+    expect(chat.mensajes().length).toBe(8);
+    const contenidos = contenidosDe(ai, 3);
+    expect(contenidos.length).toBe(5);
+    expect(contenidos.map((c: Content) => c.parts[0]).map((p) => ('text' in p ? p.text : ''))).toEqual(['dos', 'ok', 'tres', 'ok', 'cuatro']);
+    expect(contenidos[0].role).toBe('user');
+  });
+
+  it('con poco historial lo reenvía entero', async () => {
+    const { chat, ai } = setup([{ text: 'ok' }]);
+    await chat.send('uno');
+    await chat.send('dos');
+    expect(contenidosDe(ai, 1).length).toBe(3);
+  });
+
   it('limpiar() vacía el historial', async () => {
     const { chat } = setup([{ text: 'hola' }]);
     await chat.send('hola');

@@ -23,6 +23,8 @@ import type { ToolArgs } from './agent-tool';
  * "busca el caso → ábrelo" y corta en seco cualquier bucle.
  */
 export const MAX_VUELTAS = 5;
+/** Mensajes visibles que se reenvían al modelo como contexto en cada pregunta. */
+export const MAX_HISTORIAL = 4;
 
 const SIN_SALIDA =
   'Lo siento, no he podido completar la petición: me he quedado dando vueltas. ' +
@@ -211,12 +213,16 @@ export class AgentChatService {
   }
 
   /**
-   * Historial para el modelo reconstruido a partir de lo que ve el usuario.
-   * Las llamadas a herramientas NO se reinyectan: su resultado ya quedó
-   * resumido en el texto de la respuesta, y arrastrarlas hincha el prompt.
+   * Historial para el modelo reconstruido a partir de lo que ve el usuario: solo los
+   * MAX_HISTORIAL últimos mensajes (el agente atiende órdenes sueltas, y reenviar toda la
+   * conversación encarece cada pregunta). Las llamadas a herramientas NO se reinyectan: su
+   * resultado ya quedó resumido en el texto de la respuesta, y arrastrarlas hincha el prompt.
    */
   private historial(): Content[] {
-    return this.mensajes().map((m) => ({
+    const recientes = this.mensajes().slice(-MAX_HISTORIAL);
+    // El turno debe empezar por el usuario: si el corte deja primero una respuesta, se descarta.
+    const desde = recientes[0]?.entrante ? 1 : 0;
+    return recientes.slice(desde).map((m) => ({
       role: m.entrante ? 'model' : 'user',
       parts: [{ text: m.texto }],
     }));
