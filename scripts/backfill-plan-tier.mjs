@@ -4,8 +4,15 @@
  *   pro => equipo, enterprise => firma, empresas sin `suscripcion` => equipo (enterprise legado => firma).
  * Guarda el valor previo en `suscripcion.planAnterior`.
  *
- * Ejecutarlo SOLO DESPUÉS de desplegar las Functions nuevas: al cambiar `suscripcion`, `sincronizarDerechos`
- * recalcula `derechos` (las rules los aplican) y la versión anterior no conoce esencial/equipo/firma.
+ * Las pruebas de autoservicio que ya vencieron con el modelo anterior (free + activa + origen 'free') pasan
+ * a 'vencida' (solo lectura).
+ *
+ * ORDEN DE DESPLIEGUE: 1) Functions y rules, 2) este backfill, 3) el cliente (hosting).
+ * - Después de las Functions: al cambiar `suscripcion`, `sincronizarDerechos` recalcula `derechos` (las rules
+ *   los aplican) y la versión anterior no conoce esencial/equipo/firma.
+ * - Antes del cliente: el cliente nuevo calcula los derechos con los planes nuevos, pero las rules leen el
+ *   `derechos` GUARDADO, que solo se reescribe cuando cambia la empresa. Hasta que corre el backfill, una
+ *   empresa free/pro/enterprise vería funciones que las rules le siguen negando.
  * En las empresas legadas (sin `suscripcion`) eso activa por primera vez los cupos del plan; los cupos solo
  * bloquean subidas y altas NUEVAS, nunca la lectura. Si falla a medias (p. ej. se borra una empresa durante
  * la ejecución), volver a lanzarlo es seguro: es idempotente.
@@ -43,7 +50,7 @@ for (;;) {
     const antes = patch.suscripcion
       ? `(sin suscripcion válida, plan=${data.plan ?? '-'})`
       : `${data.suscripcion.plan ?? '(sin plan)'}${patch['suscripcion.origen'] ? ', origen free' : ''}`;
-    const clave = `${antes} -> ${nuevo}`;
+    const clave = `${antes} -> ${nuevo}${patch['suscripcion.estado'] ? ` (${patch['suscripcion.estado']}: solo lectura)` : ''}`;
     cambios[clave] = (cambios[clave] ?? 0) + 1;
     if (DRY_RUN) console.log(`  ${docSnap.id}: ${JSON.stringify(patch)}`);
     else batch.update(docSnap.ref, patch);

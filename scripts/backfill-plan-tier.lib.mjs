@@ -16,7 +16,10 @@ const planVigente = (plan) =>
  * - sin suscripcion (empresa legada): se crea activa con la regla legada (enterprise/firma => firma; resto => equipo).
  * - suscripcion que no es un mapa (array, texto): se reemplaza entera igual que la legada y su valor previo
  *   queda en `planAnterior` como JSON (un update por dot-path la convertiría en un mapa a medias).
- * Nunca toca estado, periodoFin, complementos ni ajustes de una suscripcion válida.
+ * - plan 'free' + estado 'activa' + origen 'free': es una prueba de autoservicio que YA venció con el modelo
+ *   anterior (al vencer quedaba 'activa' en free). Pasa a 'vencida' (solo lectura), igual que una prueba que
+ *   vence hoy; si no, quedaría como Equipo de pago sin pagar. Un free puesto a mano conserva su estado.
+ * Fuera de ese caso nunca toca estado, periodoFin, complementos ni ajustes de una suscripcion válida.
  */
 export function parchePlan(data) {
   const s = data.suscripcion;
@@ -40,5 +43,6 @@ export function parchePlan(data) {
     parche['suscripcion.planAnterior'] = s.plan ?? null;
   }
   if (s.origen === 'free') parche['suscripcion.origen'] = 'autoservicio';
+  if (s.plan === 'free' && s.estado === 'activa' && s.origen === 'free') parche['suscripcion.estado'] = 'vencida';
   return parche;
 }
