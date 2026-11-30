@@ -1,8 +1,8 @@
 import * as admin from 'firebase-admin';
 import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
-import { contarUso } from './aplicar';
-import { empresaDeLlamada } from './llamadas';
+import { contarLlamada, contarUso } from './aplicar';
+import { empresaDeLlamada, eventoCaducado } from './llamadas';
 
 const DB = '(default)';
 
@@ -78,25 +78,35 @@ export const onDocTemplateUso = onDocumentWritten(
 
 /**
  * Segundos de Recepción IA por empresa y mes (`uso/{yyyy-mm}.recepcionIASegundos`). Solo cuenta: no limita ni
- * cobra. El webhook reescribe la misma llamada con `set` si ElevenLabs reintenta, así que solo se cuenta al crearla.
- * Una llamada sin agentMapping se registra y se omite; nunca lanza.
+ * cobra, pero es la base de la facturación, así que cada llamada cuenta una sola vez (ver `contarLlamada`):
+ * - escucha cualquier escritura, porque la duración puede llegar después de crear el doc (el webhook la
+ *   reescribe con `set` y, si falta el span, la crea con 0);
+ * - si falla la lectura del agentMapping o la transacción, lanza y el evento se reintenta (`retry`), hasta
+ *   `REINTENTAR_DURANTE_MS`;
+ * - una llamada sin agentMapping se registra y se omite; una llamada borrada no descuenta nada.
  */
-export const onLlamadaUso = onDocumentCreated(
-  { document: 'llamadas/{conversationId}', database: DB },
+export const onLlamadaUso = onDocumentWritten(
+  { document: 'llamadas/{conversationId}', database: DB, retry: true },
   async (event) => {
-    const llamada = event.data?.data() as Datos;
-    const cid = await empresaDeLlamada(llamada, async (agentId) =>
-      (await admin.firestore().doc(`agentMappings/${agentId}`).get()).data(),
-    ).catch((e: Error) => {
-      logger.error('onLlamadaUso: no se pudo leer el agentMapping', { error: e.message });
-      return null;
-    });
-    if (!cid) {
-      logger.warn('Llamada sin empresa (sin agentMapping): no se cuentan sus segundos', {
-        conversationId: event.params['conversationId'], agentId: llamada?.['agentId'],
+    const llamada = event.data?.after?.data() as Datos;
+    if (!llamada) return;
+    const conversationId = event.params['conversationId'];
+    const cuando = new Date(event.time);
+    if (eventoCaducado(cuando, new Date())) {
+      logger.error('onLlamadaUso: evento descartado tras agotar los reintentos; sus segundos no se han contado', {
+        conversationId, agentId: llamada['agentId'],
       });
       return;
     }
-    await contarUso('llamada', cid, event.params['conversationId'], undefined, llamada, new Date(event.time));
+    const cid = await empresaDeLlamada(llamada, async (agentId) =>
+      (await admin.firestore().doc(`agentMappings/${agentId}`).get()).data(),
+    );
+    if (!cid) {
+      logger.warn('Llamada sin empresa (sin agentMapping): no se cuentan sus segundos', {
+        conversationId, agentId: llamada['agentId'],
+      });
+      return;
+    }
+    await contarLlamada(cid, conversationId, llamada, cuando);
   },
 );
