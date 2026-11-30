@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { CupoIaAgotadoError, ESPERAS_REINTENTO_MS, conReintento, esSaturacion, mensajeDeError } from './errores-ia';
+import {
+  CupoIaAgotadoError, ESPERAS_REINTENTO_MS, SoloLecturaIaError, conReintento, esBloqueoDePlan, esSaturacion, mensajeDeError,
+} from './errores-ia';
 
 /** Forma real de un AIError del SDK de Firebase AI ante una cuota agotada. */
 const errorSdk429 = Object.assign(
@@ -38,6 +40,26 @@ describe('mensajeDeError · cupo mensual de IA', () => {
   });
   it('el cupo agotado NO es saturación: no se reintenta', () => {
     expect(esSaturacion(new CupoIaAgotadoError())).toBe(false);
+  });
+});
+
+describe('mensajeDeError · despacho en solo lectura', () => {
+  it('explica que el despacho está en solo lectura (no que el plan no incluya la IA ni que haya un fallo de red)', () => {
+    const texto = mensajeDeError(new SoloLecturaIaError());
+    expect(texto).toMatch(/solo lectura/i);
+    expect(texto).toMatch(/elige un plan/i);
+    expect(texto).not.toMatch(/saturado|contactar/i);
+  });
+  it('no es saturación: no se reintenta', () => {
+    expect(esSaturacion(new SoloLecturaIaError())).toBe(false);
+  });
+});
+
+describe('esBloqueoDePlan', () => {
+  it('cupo agotado y solo lectura son bloqueos del plan; un fallo del modelo no', () => {
+    expect(esBloqueoDePlan(new CupoIaAgotadoError())).toBe(true);
+    expect(esBloqueoDePlan(new SoloLecturaIaError())).toBe(true);
+    expect(esBloqueoDePlan(new Error('x'))).toBe(false);
   });
 });
 

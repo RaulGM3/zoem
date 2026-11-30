@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Schema } from 'firebase/ai';
-import { CupoIaAgotadoError, mensajeDeError } from '../agent/errores-ia';
+import { esBloqueoDePlan, mensajeDeError } from '../agent/errores-ia';
 import { IaCupoService } from '../planes/ia-cupo';
 import { AiService } from './ai.service';
 import { normalizarNif } from '../fiscal/nif';
@@ -101,7 +101,7 @@ export class FacturaExtractionService {
       const crudo = JSON.parse(result.response.text()) as Crudo;
       return { ok: true, datos: this.normalizar(crudo) };
     } catch (e) {
-      return { ok: false, mensaje: e instanceof CupoIaAgotadoError ? mensajeDeError(e) : MENSAJE_FALLO };
+      return { ok: false, mensaje: esBloqueoDePlan(e) ? mensajeDeError(e) : MENSAJE_FALLO };
     }
   }
 

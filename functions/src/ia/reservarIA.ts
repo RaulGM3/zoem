@@ -3,7 +3,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { assertCompanyAccess } from '../lib/assertCompanyAccess';
 import { vigentesEn, type DerechosDoc } from '../planes/derechosDoc';
 import { periodoMensual, zonaDeEmpresa } from '../uso/periodo';
-import { decidirReserva, validarReserva } from './reserva';
+import { decidirReserva, motivoSinIA, validarReserva } from './reserva';
 
 export interface RespuestaReserva {
   usado: number;
@@ -44,9 +44,12 @@ export const reservarIA = onCall<unknown, Promise<RespuestaReserva>>(
       const uso = await tx.get(usoRef);
       // Sin `derechos` (empresa legada) no se restringe.
       const d = vigentesEn(empresa.get('derechos') as DerechosDoc | undefined, ahora);
-      if (d && (d.soloLectura || d.funciones.ia === false)) {
-        throw new HttpsError('failed-precondition', 'Tu plan no incluye la IA');
+      const motivo = motivoSinIA(d);
+      if (motivo === 'soloLectura') {
+        // `details.motivo` es lo que lee el cliente (ia-cupo.ts) para abrir el aviso de solo lectura.
+        throw new HttpsError('failed-precondition', 'Tu despacho está en solo lectura', { motivo });
       }
+      if (motivo) throw new HttpsError('failed-precondition', 'Tu plan no incluye la IA');
       const limite = d ? d.limites.iaMensajesMes : null;
       const usado = Number(uso.get('iaMensajesMes') ?? 0);
       const r = decidirReserva({ usado, limite, n });

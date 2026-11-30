@@ -61,6 +61,7 @@ export function motivoBloqueoPlan(
     return { ...cupo('documentosMB', plan.derechos, uso), ...(typeof detalle === 'string' && detalle ? { detalle } : {}) };
   }
   if ((error as { name?: unknown }).name === 'CupoIaAgotadoError') return cupo('iaMensajesMes', plan.derechos, uso);
+  if ((error as { name?: unknown }).name === 'SoloLecturaIaError') return motivoSoloLectura(plan.suscripcion, ahora);
   if (code === 'resource-exhausted') {
     return contexto.limite === 'iaMensajesMes' ? cupo('iaMensajesMes', plan.derechos, uso) : null;
   }

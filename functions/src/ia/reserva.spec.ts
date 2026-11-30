@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidirReserva, validarReserva } from './reserva';
+import { decidirReserva, motivoSinIA, validarReserva } from './reserva';
 
 describe('validarReserva', () => {
   it('exige companyId y n entero entre 1 y 5 (por defecto 1)', () => {
@@ -26,5 +26,21 @@ describe('decidirReserva', () => {
   });
   it('límite 0 = función no disponible', () => {
     expect(decidirReserva({ usado: 0, limite: 0, n: 1 }).ok).toBe(false);
+  });
+});
+
+describe('motivoSinIA', () => {
+  const con = (p: { soloLectura?: boolean; ia?: boolean }) => ({ soloLectura: p.soloLectura ?? false, funciones: { ia: p.ia ?? true } });
+  it('sin derechos (empresa legada) o con IA incluida => puede usarla', () => {
+    expect(motivoSinIA(null)).toBeNull();
+    expect(motivoSinIA(undefined)).toBeNull();
+    expect(motivoSinIA(con({}))).toBeNull();
+  });
+  it('empresa en solo lectura => soloLectura (aunque el plan incluya la IA)', () => {
+    expect(motivoSinIA(con({ soloLectura: true }))).toBe('soloLectura');
+    expect(motivoSinIA(con({ soloLectura: true, ia: false }))).toBe('soloLectura');
+  });
+  it('función de IA quitada por ajuste => sinFuncion', () => {
+    expect(motivoSinIA(con({ ia: false }))).toBe('sinFuncion');
   });
 });

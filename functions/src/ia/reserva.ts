@@ -26,3 +26,18 @@ export function decidirReserva(p: { usado: number; limite: number | null; n: num
   if (p.usado + p.n > p.limite) return { ok: false, usado: p.usado, limite: p.limite };
   return { ok: true, usado: p.usado + p.n };
 }
+
+export type MotivoSinIA = 'soloLectura' | 'sinFuncion';
+
+/**
+ * Por qué una empresa no puede usar la IA aunque le quede cupo (null = puede). Solo lectura va primero: es la
+ * causa real cuando la prueba o la suscripción terminó, y el cliente la convierte en el aviso de elegir plan.
+ * Sin `derechos` (empresa legada) no se restringe.
+ */
+export function motivoSinIA(
+  d: { soloLectura?: boolean; funciones: { ia?: boolean } } | null | undefined,
+): MotivoSinIA | null {
+  if (!d) return null;
+  if (d.soloLectura) return 'soloLectura';
+  return d.funciones.ia === false ? 'sinFuncion' : null;
+}

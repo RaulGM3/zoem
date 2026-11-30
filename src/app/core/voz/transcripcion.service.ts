@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { AiService } from '../services/ai.service';
 import { normalizarMimeAudio } from './audio-mime';
 import { validarAudio } from './audio-validacion';
-import { CupoIaAgotadoError, conReintento, esSaturacion } from '../agent/errores-ia';
+import { CupoIaAgotadoError, SoloLecturaIaError, conReintento, esSaturacion } from '../agent/errores-ia';
 import { IaCupoService } from '../planes/ia-cupo';
 import { ErrorDictado } from './error-dictado';
 import type { AudioCapturado } from './grabador.port';
@@ -60,6 +60,7 @@ export class TranscripcionService {
       await this.cupo.reservar();
     } catch (e) {
       if (e instanceof CupoIaAgotadoError) throw new ErrorDictado('cupo_ia', e);
+      if (e instanceof SoloLecturaIaError) throw new ErrorDictado('solo_lectura', e);
       throw new ErrorDictado('red', e);
     }
 

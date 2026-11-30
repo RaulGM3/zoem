@@ -91,6 +91,12 @@ describe('BloqueoPlanService', () => {
       expect(svc.cupoAgotado('casosActivos')).toBe(true);
       expect(mejora.motivo()?.tipo).toBe('demoTerminada');
     });
+    it('abrirSoloLectura(): abre el modal con el motivo de solo lectura de la suscripción', () => {
+      suscripcion.set({ plan: 'esencial', complementos: [], estado: 'vencida', origen: 'autoservicio' });
+      svc.abrirSoloLectura();
+      expect(mejora.abierto()).toBe(true);
+      expect(mejora.motivo()).toEqual({ tipo: 'soloLectura', recurso: 'suscripcion' });
+    });
     it('suscripción caducada: abre el modal de solo lectura', () => {
       suscripcion.set({ plan: 'equipo', complementos: [], estado: 'cancelada', origen: 'manual' });
       expect(svc.cupoAgotado('casosActivos')).toBe(true);

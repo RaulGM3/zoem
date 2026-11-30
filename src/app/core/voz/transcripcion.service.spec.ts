@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { AiService } from '../services/ai.service';
 import { IaCupoService } from '../planes/ia-cupo';
-import { CupoIaAgotadoError } from '../agent/errores-ia';
+import { CupoIaAgotadoError, SoloLecturaIaError } from '../agent/errores-ia';
 import { ErrorDictado } from './error-dictado';
 import { MAX_DURACION_MS } from './audio-validacion';
 import { MENSAJE_FALLO } from './dictado-estado';
@@ -81,6 +81,13 @@ describe('TranscripcionService', () => {
     expect(orden).toEqual(['reservar', 'modelo']);
     expect(reservar).toHaveBeenCalledTimes(1);
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('despacho en solo lectura: no llama al modelo y falla como solo_lectura (no como fallo de red)', async () => {
+    const { svc, generateContent } = montar(respuesta('Hola'), vi.fn().mockRejectedValue(new SoloLecturaIaError()));
+    await expect(svc.transcribir(audio())).rejects.toMatchObject({ motivo: 'solo_lectura' });
+    expect(MENSAJE_FALLO.solo_lectura).toMatch(/solo lectura/i);
+    expect(generateContent).not.toHaveBeenCalled();
   });
 
   it('sin cupo: no llama al modelo y falla como cupo_ia', async () => {

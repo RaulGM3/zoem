@@ -3,7 +3,7 @@ import { derechosEfectivos } from './derechos';
 import { motivoBloqueoPlan, type ContextoBloqueo } from './bloqueo';
 import type { Limite, Suscripcion } from './catalogo';
 import { CupoAlmacenamientoError } from './almacenamiento-cupo.service';
-import { CupoIaAgotadoError } from '../agent/errores-ia';
+import { CupoIaAgotadoError, SoloLecturaIaError } from '../agent/errores-ia';
 import { AJUSTES_RESTRINGIDOS } from './planes.testing';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
@@ -94,6 +94,11 @@ describe('motivoBloqueoPlan · qué errores cuentan', () => {
     expect(clasificar(new CupoIaAgotadoError(), {}, sus({}), { iaMensajesMes: 30 }))
       .toEqual({ tipo: 'cupo', recurso: 'iaMensajesMes', usado: 30, limite: 30 });
     expect(clasificar(err('functions/resource-exhausted'), { limite: 'iaMensajesMes' }, sus({}), { iaMensajesMes: 30 })?.recurso).toBe('iaMensajesMes');
+  });
+  it('SoloLecturaIaError (la IA rechazada por solo lectura) => solo lectura, o demo terminada si es una demo', () => {
+    expect(clasificar(new SoloLecturaIaError(), {}, sus({ estado: 'vencida' }))).toEqual({ tipo: 'soloLectura', recurso: 'suscripcion' });
+    expect(clasificar(new SoloLecturaIaError(), {}, sus({ plan: 'demo', periodoFin: new Date('2026-10-01T00:00:00Z') })))
+      .toEqual({ tipo: 'demoTerminada', recurso: 'demo' });
   });
   it('resource-exhausted de otra cosa (cuota de Firestore) sin contexto de IA => null', () => {
     expect(clasificar(err('resource-exhausted'), {}, sus({}))).toBeNull();

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Schema } from 'firebase/ai';
-import { CupoIaAgotadoError, mensajeDeError } from '../agent/errores-ia';
+import { esBloqueoDePlan, mensajeDeError } from '../agent/errores-ia';
 import { IaCupoService } from '../planes/ia-cupo';
 import { AiService } from './ai.service';
 import {
@@ -31,7 +31,7 @@ export class AccionRedaccionService {
       const texto = normalizarRedaccion(JSON.parse(result.response.text()));
       return texto ? { ok: true, texto } : { ok: false, mensaje: MENSAJE_FALLO };
     } catch (e) {
-      return { ok: false, mensaje: e instanceof CupoIaAgotadoError ? mensajeDeError(e) : MENSAJE_FALLO };
+      return { ok: false, mensaje: esBloqueoDePlan(e) ? mensajeDeError(e) : MENSAJE_FALLO };
     }
   }
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Functions } from '@angular/fire/functions';
-import { CupoIaAgotadoError } from '../agent/errores-ia';
+import { CupoIaAgotadoError, SoloLecturaIaError } from '../agent/errores-ia';
 import { CompanyService, type Company } from '../services/company.service';
 import { IaCupoService, clasificarErrorReserva } from './ia-cupo';
 import { BloqueoPlanService } from './bloqueo-plan.service';
@@ -26,6 +26,9 @@ describe('clasificarErrorReserva', () => {
     }
     expect(clasificarErrorReserva(new TypeError('Failed to fetch'))).toBe('transitorio');
   });
+  it('failed-precondition con motivo soloLectura => soloLectura (la prueba o la suscripción terminó)', () => {
+    expect(clasificarErrorReserva({ code: 'functions/failed-precondition', details: { motivo: 'soloLectura' } })).toBe('soloLectura');
+  });
   it('permisos / plan sin IA / sesión => bloqueado', () => {
     for (const code of ['functions/permission-denied', 'functions/failed-precondition', 'functions/unauthenticated']) {
       expect(clasificarErrorReserva({ code })).toBe('bloqueado');
@@ -36,19 +39,21 @@ describe('clasificarErrorReserva', () => {
 describe('IaCupoService', () => {
   const activeCompany = signal<Company | null>(null);
   const abrir = vi.fn();
+  const abrirSoloLectura = vi.fn();
   let svc: IaCupoService;
 
   beforeEach(() => {
     m.httpsCallable.mockClear();
     m.llamada.mockReset();
     abrir.mockClear();
+    abrirSoloLectura.mockClear();
     activeCompany.set({ id: 'c1', name: 'X', slug: 'x', isActive: true });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: Functions, useValue: {} },
         { provide: CompanyService, useValue: { activeCompany } },
-        { provide: BloqueoPlanService, useValue: { abrirCupo: abrir } },
+        { provide: BloqueoPlanService, useValue: { abrirCupo: abrir, abrirSoloLectura } },
       ],
     });
     svc = TestBed.inject(IaCupoService);
@@ -65,6 +70,13 @@ describe('IaCupoService', () => {
     m.llamada.mockRejectedValue({ code: 'functions/resource-exhausted' });
     await expect(svc.reservar()).rejects.toBeInstanceOf(CupoIaAgotadoError);
     expect(abrir).toHaveBeenCalledWith('iaMensajesMes');
+  });
+
+  it('empresa en solo lectura: abre el aviso de solo lectura y lanza SoloLecturaIaError', async () => {
+    m.llamada.mockRejectedValue({ code: 'functions/failed-precondition', details: { motivo: 'soloLectura' } });
+    await expect(svc.reservar()).rejects.toBeInstanceOf(SoloLecturaIaError);
+    expect(abrirSoloLectura).toHaveBeenCalledTimes(1);
+    expect(abrir).not.toHaveBeenCalled();
   });
 
   it('fallo transitorio: deja pasar (fail-open) y no molesta', async () => {

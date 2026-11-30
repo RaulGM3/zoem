@@ -1,19 +1,21 @@
 import { inject, Injectable } from '@angular/core';
 import { Functions, httpsCallable } from '@angular/fire/functions';
-import { CupoIaAgotadoError } from '../agent/errores-ia';
+import { CupoIaAgotadoError, SoloLecturaIaError } from '../agent/errores-ia';
 import { CompanyService } from '../services/company.service';
 import { BloqueoPlanService } from './bloqueo-plan.service';
 
-export type ResultadoReserva = 'agotado' | 'transitorio' | 'bloqueado';
+export type ResultadoReserva = 'agotado' | 'soloLectura' | 'transitorio' | 'bloqueado';
 
 /**
  * Traduce el fallo de `reservarIA`. Una caída de la propia Function (o de la red) NO debe dejar sin
  * IA a todo el mundo: se deja pasar (fail-open) y se registra. Todo lo demás (cupo, plan sin IA,
- * sesión, App Check) sí se respeta.
+ * sesión, App Check) sí se respeta. El servidor marca el solo lectura con `details.motivo`.
  */
 export function clasificarErrorReserva(e: unknown): ResultadoReserva {
   const code = (e as { code?: string } | null)?.code;
   if (code === 'functions/resource-exhausted') return 'agotado';
+  const motivo = (e as { details?: { motivo?: unknown } } | null)?.details?.motivo;
+  if (code === 'functions/failed-precondition' && motivo === 'soloLectura') return 'soloLectura';
   if (code === undefined || ['functions/unavailable', 'functions/deadline-exceeded', 'functions/internal'].includes(code)) {
     return 'transitorio';
   }
@@ -43,6 +45,10 @@ export class IaCupoService {
       if (tipo === 'agotado') {
         this.bloqueo.abrirCupo('iaMensajesMes');
         throw new CupoIaAgotadoError();
+      }
+      if (tipo === 'soloLectura') {
+        this.bloqueo.abrirSoloLectura();
+        throw new SoloLecturaIaError();
       }
       if (tipo === 'transitorio') {
         console.warn('[ia] reservarIA no disponible, se deja pasar:', e);

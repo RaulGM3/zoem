@@ -25,6 +25,22 @@ export class CupoIaAgotadoError extends Error {
   }
 }
 
+/**
+ * El despacho está en solo lectura (prueba o suscripción terminada, o demo terminada): el servidor rechaza
+ * la IA en `reservarIA`. Reintentar no sirve; hay que elegir un plan.
+ */
+export class SoloLecturaIaError extends Error {
+  constructor() {
+    super('Despacho en solo lectura');
+    this.name = 'SoloLecturaIaError';
+  }
+}
+
+/** ¿El fallo es del plan (cupo agotado o solo lectura) y no del modelo? Su mensaje se enseña tal cual. */
+export function esBloqueoDePlan(e: unknown): boolean {
+  return e instanceof CupoIaAgotadoError || e instanceof SoloLecturaIaError;
+}
+
 export function esSaturacion(e: unknown): boolean {
   const status = (e as { customErrorData?: { status?: number } } | null)?.customErrorData?.status;
   if (status !== undefined) return STATUS_SATURACION.has(status);
@@ -36,6 +52,9 @@ export function esSaturacion(e: unknown): boolean {
 export function mensajeDeError(e: unknown): string {
   if (e instanceof CupoIaAgotadoError) {
     return 'Has agotado el cupo mensual de IA de tu plan. Se renueva el mes que viene, o puedes mejorar el plan.';
+  }
+  if (e instanceof SoloLecturaIaError) {
+    return 'Tu despacho está en solo lectura. Elige un plan para volver a usar la IA; tus datos se conservan.';
   }
   return esSaturacion(e)
     ? 'El asistente está saturado ahora mismo. Espera unos segundos y vuelve a intentarlo.'

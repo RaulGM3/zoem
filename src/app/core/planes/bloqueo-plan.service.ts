@@ -65,6 +65,11 @@ export class BloqueoPlanService {
     });
   }
 
+  /** El servidor ha rechazado algo porque el despacho está en solo lectura: abre el modal con esa causa. */
+  abrirSoloLectura(): void {
+    this.mejora.abrirPorBloqueo(motivoSoloLectura(this.plan.suscripcion(), this.plan.ahora()));
+  }
+
   /** Zona horaria de la empresa activa (para el texto de renovación). */
   zonaEmpresa(): string | undefined {
     return this.company.activeCompany()?.zonaHoraria;
