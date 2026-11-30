@@ -1,0 +1,97 @@
+<div class="space-y-4">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <lucide-icon [img]="InboxIcon" [size]="20" class="text-violet-400" />
+      <div>
+        <h2 class="text-lg font-semibold text-white">Solicitudes de plan</h2>
+        <p class="text-xs text-slate-400">
+          {{ pendientes() }} {{ pendientes() === 1 ? 'pendiente' : 'pendientes' }} · el plan se activa en Empresas
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      (click)="cargar()"
+      [disabled]="cargando()"
+      class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-slate-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
+    >
+      <lucide-icon [img]="RefreshIcon" [size]="14" [class]="cargando() ? 'animate-spin' : ''" />
+      Recargar
+    </button>
+  </div>
+
+  @if (error()) {
+    <p role="alert" class="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+      No se pudo completar la operación. Vuelve a intentarlo.
+    </p>
+  }
+
+  @if (!cargando() && solicitudes().length === 0) {
+    <div class="flex flex-col items-center justify-center py-16 text-slate-400">
+      <lucide-icon [img]="InboxIcon" [size]="32" class="mb-3 opacity-40" />
+      <p class="text-sm">No hay solicitudes de plan</p>
+    </div>
+  }
+
+  @if (solicitudes().length > 0) {
+    <div class="overflow-x-auto rounded-xl border border-slate-800">
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Solicitudes de plan, la más reciente primero</caption>
+        <thead class="bg-slate-900 text-xs uppercase text-slate-400">
+          <tr>
+            <th scope="col" class="px-3 py-2">Despacho</th>
+            <th scope="col" class="px-3 py-2">Plan pedido</th>
+            <th scope="col" class="px-3 py-2">Contacto</th>
+            <th scope="col" class="px-3 py-2">Equipo</th>
+            <th scope="col" class="px-3 py-2">País</th>
+            <th scope="col" class="px-3 py-2">Suscripción</th>
+            <th scope="col" class="px-3 py-2">Veces</th>
+            <th scope="col" class="px-3 py-2">Última petición</th>
+            <th scope="col" class="px-3 py-2">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800">
+          @for (s of solicitudes(); track s.id) {
+            <tr class="align-top text-slate-200">
+              <th scope="row" class="px-3 py-2 font-medium text-white">
+                {{ s.empresa || s.companyId }}
+                @if (s.desdeDemo) {
+                  <span class="ml-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs font-normal text-slate-200">Desde la demo</span>
+                }
+              </th>
+              <td class="px-3 py-2">{{ nombrePlan(s.plan) }}</td>
+              <td class="px-3 py-2">
+                <div>{{ s.nombre ?? '—' }} @if (s.rol) { <span class="text-slate-400">· {{ s.rol }}</span> }</div>
+                <a [href]="'mailto:' + s.email" class="text-violet-300 underline hover:text-violet-200">{{ s.email }}</a>
+                @if (s.telefono; as telefono) {
+                  <div><a [href]="enlaceTelefono(telefono)" class="text-violet-300 underline hover:text-violet-200">{{ telefono }}</a></div>
+                }
+              </td>
+              <td class="px-3 py-2">{{ s.personas ?? '—' }}</td>
+              <td class="px-3 py-2">{{ s.pais ?? '—' }}</td>
+              <td class="px-3 py-2">{{ nombrePlan(s.planActual) }} · {{ s.estadoSuscripcion ?? '—' }}</td>
+              <td class="px-3 py-2">{{ s.veces }}</td>
+              <td class="px-3 py-2 whitespace-nowrap">{{ fecha(s.actualizadaEn) }}</td>
+              <td class="px-3 py-2">
+                @if (s.estado === 'pendiente') {
+                  <button
+                    type="button"
+                    [attr.data-atender]="s.id"
+                    [disabled]="atendiendo() === s.id"
+                    (click)="atender(s.id)"
+                    [attr.aria-label]="'Marcar como atendida la solicitud de ' + (s.empresa || s.companyId)"
+                    class="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-50"
+                  >
+                    Marcar atendida
+                  </button>
+                } @else {
+                  <span class="text-slate-400">Atendida</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

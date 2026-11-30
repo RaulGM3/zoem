@@ -6,10 +6,12 @@ import {
   Bot,
   Building2,
   Database,
+  Inbox,
   LucideAngularModule,
   Shield,
   Users,
 } from 'lucide-angular';
+import { SolicitudPlanService } from '../../../core/planes/solicitud-plan.service';
 import { CompanyService } from '../../../core/services/company.service';
 
 @Component({
@@ -26,13 +28,20 @@ export class SuperuserLayoutComponent implements OnInit {
   readonly ArrowLeftIcon = ArrowLeft;
   readonly AlertTriangleIcon = AlertTriangle;
   readonly DatabaseIcon = Database;
+  readonly InboxIcon = Inbox;
 
   private readonly companyService = inject(CompanyService);
+  private readonly solicitudes = inject(SolicitudPlanService);
+
+  /** Solicitudes de plan sin atender (contador de la pestaña). */
+  readonly solicitudesPendientes = this.solicitudes.pendientes;
 
   readonly companies = this.companyService.allCompanies;
   readonly activeCompany = this.companyService.activeCompany;
 
   async ngOnInit(): Promise<void> {
+    // El contador no debe bloquear ni romper el panel si falla.
+    void this.solicitudes.cargar().catch((e) => console.error('[superuser] no se pudo cargar el contador de solicitudes', e));
     await this.companyService.loadAllCompanies();
   }
 

@@ -234,6 +234,11 @@ export const routes: Routes = [
           import('./components/superuser/agents/agents').then((m) => m.AgentsComponent),
       },
       {
+        path: 'solicitudes',
+        loadComponent: () =>
+          import('./components/superuser/solicitudes/solicitudes').then((m) => m.SolicitudesComponent),
+      },
+      {
         path: 'errors',
         loadComponent: () =>
           import('./components/superuser/errors/errors').then((m) => m.ErrorsComponent),
