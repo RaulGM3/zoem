@@ -53,3 +53,6 @@ Thumbs.db
 .codemap
 # SDD skill registry
 .atl/
+
+# Emulator logs
+*-debug.log
