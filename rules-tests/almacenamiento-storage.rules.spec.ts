@@ -152,6 +152,53 @@ describe('storage · cuota de documentos', () => {
   });
 });
 
+describe('storage · empresa en solo lectura (prueba o suscripción terminada): no se escribe en ninguna ruta', () => {
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const activa = () => empresa(sus({ plan: 'esencial' }), 0);
+  const vencida = () => empresa(sus({ plan: 'esencial', estado: 'vencida' }), 0);
+  const subirTipo = (uid: string, ruta: string, contentType: string) =>
+    uploadBytes(ref(storageDeUid(uid), ruta), bytes(10), { contentType });
+
+  it('bloque genérico: facturas generadas (invoices) y HTML de plantilla', async () => {
+    await vencida();
+    await assertFails(subir('usuario', `companies/${CID}/invoices/${++n}.pdf`, 10));
+    await assertFails(subir('usuario', `companies/${CID}/docTemplates/t1/template.html`, 10));
+    await activa();
+    await assertSucceeds(subir('usuario', `companies/${CID}/invoices/${++n}.pdf`, 10));
+  });
+
+  it('adjunto de factura recibida: ni se crea ni se reemplaza uno existente', async () => {
+    await activa();
+    const ruta = `companies/${CID}/facturas_recibidas/${++n}_f.pdf`;
+    await assertSucceeds(subir('gestor', ruta, 10));
+    await vencida();
+    await assertFails(subir('gestor', ruta, 10));
+    await assertFails(subir('gestor', `companies/${CID}/facturas_recibidas/${++n}_f.pdf`, 10));
+  });
+
+  it('logo: el Admin no lo cambia en solo lectura, y lo ya subido se sigue leyendo', async () => {
+    const logo = `companies/${CID}/branding/logo`;
+    await activa();
+    await assertSucceeds(subirTipo('admin', logo, 'image/png'));
+    await vencida();
+    await assertFails(subirTipo('admin', logo, 'image/png'));
+    await assertSucceeds(getBytes(ref(storageDeUid('admin'), logo)));
+  });
+
+  it('adjunto de una acción (acciones_envios)', async () => {
+    await vencida();
+    await assertFails(subirTipo('usuario', `companies/${CID}/acciones_envios/r${++n}.docx`, DOCX));
+    await activa();
+    await assertSucceeds(subirTipo('usuario', `companies/${CID}/acciones_envios/r${++n}.docx`, DOCX));
+  });
+
+  it('el superusuario sigue pudiendo escribir en una empresa en solo lectura', async () => {
+    await vencida();
+    await assertSucceeds(subir('super', `companies/${CID}/invoices/${++n}.pdf`, 10));
+    await assertSucceeds(subirTipo('super', `companies/${CID}/branding/logo`, 'image/png'));
+  });
+});
+
 describe('storage · bajada de plan con la empresa por encima del cupo (nada se oculta ni se bloquea al leer)', () => {
   it('con uso > límite se LEEN los archivos existentes (casos, contactos, facturas) y solo se deniegan subidas nuevas', async () => {
     await empresa(restringida(), 800 * MB); // bajada de cupo: 800 MB usados de 500 MB

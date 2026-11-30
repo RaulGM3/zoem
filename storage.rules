@@ -98,7 +98,8 @@ service firebase.storage {
       let p = /databases/(default)/documents/companies/$(cid)/uso/total;
       return firestore.exists(p) ? firestore.get(p).data.get('documentosBytes', 0) : 0;
     }
-    // La empresa admite escribir (no es una demo terminada) — misma regla que `escribible` de firestore.rules.
+    // La empresa admite escribir (no está en solo lectura: demo terminada, prueba vencida o suscripción vencida o
+    // cancelada) — misma regla que `escribible` de firestore.rules. TODA regla de escritura de un miembro la exige.
     function empresaEscribible(cid) {
       return !('derechos' in empresaDoc(cid)) || derechosVigentes(cid).soloLectura != true;
     }
@@ -139,7 +140,7 @@ service firebase.storage {
                             && !esFacturaRecibida(request.resource.name)
                             && !esArchivoContado(request.resource.name)
                             && esRutaGenerica(request.resource.name)
-                            && (isSuper() || (canWrite(cid) && withinSizeLimit()));
+                            && (isSuper() || (canWrite(cid) && withinSizeLimit() && empresaEscribible(cid)));
       allow delete:         if isSuper();
     }
 
@@ -171,10 +172,11 @@ service firebase.storage {
       allow read:           if isSuper() || isActiveMember(cid);
       allow create, update: if isSuper()
                             || (isCompanyAdmin(cid)
+                                && empresaEscribible(cid)
                                 && file == 'logo'
                                 && request.resource.size < 1024 * 1024
                                 && request.resource.contentType.matches('image/(png|jpeg)'));
-      allow delete:         if isSuper() || (isCompanyAdmin(cid) && file == 'logo');
+      allow delete:         if isSuper() || (isCompanyAdmin(cid) && empresaEscribible(cid) && file == 'logo');
     }
 
     // Adjuntos de facturas recibidas (libro de IVA soportado): Admin + Gestor.
@@ -184,7 +186,10 @@ service firebase.storage {
       // `create` consume cupo de documentos (adjuntos de factura = documentos de la empresa).
       allow create:         if isSuper() || (isManager(cid) && withinSizeLimit() && tipoAdjuntoValido()
                                              && empresaEscribible(cid) && hayCupoBytes(cid, request.resource.size));
-      allow update:         if isSuper() || (isManager(cid) && withinSizeLimit() && tipoAdjuntoValido());
+      // Reemplazar un adjunto también es escribir: en solo lectura no se permite (el emulador trata el
+      // overwrite como `create`; en producción es `update`).
+      allow update:         if isSuper() || (isManager(cid) && withinSizeLimit() && tipoAdjuntoValido()
+                                             && empresaEscribible(cid));
       allow delete:         if isSuper();
     }
 
@@ -198,6 +203,7 @@ service firebase.storage {
       allow create: if resource == null
                     && (isSuper()
                     || (canWrite(cid)
+                        && empresaEscribible(cid)
                         && request.resource.size < 10 * 1024 * 1024
                         && request.resource.contentType ==
                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
