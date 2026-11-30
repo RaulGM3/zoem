@@ -58,3 +58,8 @@ Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. T
   - The dry-run labels are clearer.
   - The header now says the script must run only AFTER deploying the new Functions.
   - Noted: on legacy companies it switches on plan caps for the first time (via sincronizarDerechos); caps only gate NEW writes and uploads, never reads.
+- L13 T5 commit 74b5a22. Native review (RDD):
+  - T1 (5e406f9) was reviewed alone in a pinned worktree with lenses risk + reliability. Result: approved and acknowledged (review-51215eec98f8c3e6). Advisories: textos-bloqueo.ts:20, mejorar-plan-modal.ts:19.
+  - T2-T5 (de189a8..74b5a22) were reviewed with all 4 lenses. Result: approved and acknowledged (review-d3ae3cd34ead4f7d).
+  - The 9 informational advisories (not blocking) are left as follow-up work: suscripcion.ts:27, backfill-plan-tier.mjs:14 and :30-50, uso.ts:43, backfill-plan-tier.lib.mjs:5, textos-bloqueo.ts:28-30, agent-chat.service.ts:224-227, uso/triggers.ts:86-100.
+- L14 Feature closed. Pending human decisions: push/PR, deploy Functions + rules, then run `scripts/backfill-plan-tier.mjs --dry-run` and the real run (firebase-admin must be resolvable from scripts/).
