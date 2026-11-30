@@ -41,6 +41,8 @@ export class MejorarPlanHostComponent {
   private readonly company = inject(CompanyService);
 
   protected readonly estado = signal<EstadoSolicitud>('confirmar');
+  /** Envío en curso: una respuesta de un envío anterior (se cerró o se eligió otro plan) se descarta. */
+  private envio = 0;
   protected readonly zona = () => this.company.activeCompany()?.zonaHoraria ?? ZONA_POR_DEFECTO;
   protected readonly pais = computed(() => paisDeEmpresa(this.company.activeCompany()));
 
@@ -54,19 +56,23 @@ export class MejorarPlanHostComponent {
 
   /** Entra al paso de solicitud de un plan, o vuelve a la comparación con `null`. */
   protected elegir(plan: PlanPago | null): void {
+    this.envio++;
     this.estado.set('confirmar');
     this.mejora.elegir(plan);
   }
 
   protected async enviar(plan: PlanPago, telefono: string | null): Promise<void> {
     if (this.estado() === 'enviando') return;
+    const envio = ++this.envio;
     this.estado.set('enviando');
+    let resultado: EstadoSolicitud = 'enviada';
     try {
       await this.solicitudes.solicitar(plan, telefono);
-      this.estado.set('enviada');
     } catch (e) {
       console.error('[planes] no se pudo enviar la solicitud de plan', e);
-      this.estado.set('error');
+      resultado = 'error';
     }
+    // Solo cuenta si sigue siendo este envío y este plan el que está en pantalla.
+    if (envio === this.envio && this.mejora.planElegido() === plan) this.estado.set(resultado);
   }
 }

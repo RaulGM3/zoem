@@ -80,6 +80,34 @@ describe('MejorarPlanHostComponent · cierre asistido', () => {
     expect(el().querySelector('[data-testid="solicitud-enviada"]')).not.toBeNull();
   });
 
+  it('mientras se envía no se puede volver a la comparación (no se confirma un plan que no se pidió)', async () => {
+    let resolver!: () => void;
+    solicitar.mockReturnValueOnce(new Promise<void>((r) => (resolver = r)));
+    elegirEquipo();
+    enviarForm();
+    expect(el().querySelector<HTMLButtonElement>('[data-accion="volver"]')!.disabled).toBe(true);
+    resolver();
+    await estable();
+    expect(el().textContent).toContain('activar el plan Equipo');
+  });
+
+  it('una respuesta que llega tras cerrar y elegir otro plan no confirma ese otro plan', async () => {
+    let resolver!: () => void;
+    solicitar.mockReturnValueOnce(new Promise<void>((r) => (resolver = r)));
+    elegirEquipo();
+    enviarForm();
+    mejora.cerrar();
+    mejora.abrir();
+    fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('button[data-solicitar="firma"]')!.click();
+    fixture.detectChanges();
+    resolver();
+    await estable();
+    expect(el().querySelector('[data-testid="solicitud-enviada"]')).toBeNull();
+    expect(el().textContent).toContain('Activar el plan Firma');
+    expect(el().querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
+  });
+
   it('"Ver otros planes" vuelve a la comparación y cerrar deja el modal limpio para la próxima vez', () => {
     elegirEquipo();
     el().querySelector<HTMLButtonElement>('[data-accion="volver"]')!.click();

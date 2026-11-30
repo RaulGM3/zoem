@@ -93,8 +93,8 @@ export type EstadoSolicitud = 'confirmar' | 'enviando' | 'enviada' | 'error';
                 class="tap-target min-h-11 rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60">
                 {{ estado() === 'enviando' ? 'Enviando…' : 'Solicitar activación' }}
               </button>
-              <button type="button" data-accion="volver" (click)="volver.emit()"
-                class="tap-target min-h-11 rounded-xl px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)] focus:outline-none focus-visible:ring-2"
+              <button type="button" data-accion="volver" (click)="volver.emit()" [disabled]="estado() === 'enviando'"
+                class="tap-target min-h-11 rounded-xl px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)] focus:outline-none focus-visible:ring-2 disabled:opacity-60"
                 style="color:var(--text-body);border:1px solid var(--border)">
                 Ver otros planes
               </button>
