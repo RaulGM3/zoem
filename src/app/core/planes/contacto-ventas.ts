@@ -11,7 +11,7 @@ export interface ContactoVentas {
  * Canales para hablar con ventas tras pedir un plan. Con un canal vacío, su botón no se muestra.
  * No son secretos: viven en el código para que el cambio pase por revisión.
  */
-export const CONTACTO_VENTAS: ContactoVentas = { whatsapp: '', email: '' };
+export const CONTACTO_VENTAS: ContactoVentas = { whatsapp: '+34 669 531 715', email: 'info@vertey.com' };
 
 export interface EnlacesContacto {
   whatsapp: string | null;

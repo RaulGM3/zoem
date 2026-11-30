@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enlacesContacto } from './contacto-ventas';
+import { CONTACTO_VENTAS, enlacesContacto } from './contacto-ventas';
 
 const datos = { plan: 'Equipo', despacho: 'García & Asociados' };
 
@@ -21,5 +21,13 @@ describe('enlacesContacto', () => {
   });
   it('un número o un correo mal escritos se ignoran en vez de dar un enlace roto', () => {
     expect(enlacesContacto({ whatsapp: 'pendiente', email: 'sin-arroba' }, datos)).toEqual({ whatsapp: null, email: null });
+  });
+});
+
+describe('CONTACTO_VENTAS', () => {
+  it('los canales de ventas configurados dan un enlace de WhatsApp y otro de correo', () => {
+    const enlaces = enlacesContacto(CONTACTO_VENTAS, datos);
+    expect(enlaces.whatsapp).toMatch(/^https:\/\/wa\.me\/34669531715\?text=/);
+    expect(enlaces.email).toMatch(/^mailto:info@vertey\.com\?subject=/);
   });
 });

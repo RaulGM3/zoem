@@ -13,7 +13,7 @@ Source: the funnel proposal accepted by the user on 2026-11-30 ("Cierre asistido
 - S4 Notice. The superuser gets a push notification when a request is new or comes back after being handled (not again while it is still pending, so repeating it cannot flood sales). The push is best effort: a failed push never fails the request. The superuser navigation shows the number of pending requests.
 - S5 Prices. The plan comparison shows the monthly price of each plan: EUR plus "+ IVA" for Spain, USD for the other countries, the same number (49.99 / 149.99 / 399.99).
 - S6 Request flow. Choosing a plan opens a confirmation step with the plan, its price and an optional phone field. Sending it calls S1 and shows a confirmation; a failure shows an error and lets the user retry. The old "El pago online llegará pronto" toast is removed.
-- S7 Contact. After sending, the user sees contact buttons (WhatsApp and email) when those channels are configured in `src/app/core/planes/contacto-ventas.ts`. With nothing configured the buttons are hidden. Assumption: the real number and address are not known yet, so both start empty.
+- S7 Contact. After sending, the user sees contact buttons (WhatsApp and email) when those channels are configured in `src/app/core/planes/contacto-ventas.ts`. With nothing configured the buttons are hidden. Channels given by the user: "Whatsapp es +34 669 531 715 y el mail es info@vertey.com".
 - S8 Superuser list. `/superuser/solicitudes` lists the requests, newest first, with firm, plan, contact, team size, country, subscription state, times asked and date, and a "Marcar atendida" action.
 - Out of scope: online payment, activating the plan automatically, emails, analytics events, a sign-up URL, asking for the phone at sign-up.
 
@@ -22,6 +22,7 @@ Source: the funnel proposal accepted by the user on 2026-11-30 ("Cierre asistido
 - [x] T1 · S1, S2, S3, S4 (push) · inline · Server: callable, pure validation and document builder, rules, team size on the company. Risk item 2 (new callable and rule): own commits d7c9a51 and the follow-up "notify sales once per pending plan request".
 - [x] T2 · S5, S6, S7 · inline · Client: prices, request step, contact buttons. Commit b91b176.
 - [x] T3 · S4 (badge), S8 · inline · Superuser list and pending badge. Commit "list plan requests with a pending counter".
+- [x] T4 · S7 · inline · Sales channels filled in. Commit "feat(planes): set the sales contact channels".
 
 ## Log
 
@@ -41,3 +42,4 @@ Source: the funnel proposal accepted by the user on 2026-11-30 ("Cierre asistido
 
 - L12 Verifier recheck on 9add818 (limited to the blockers): B1 CLOSED (five non-active membership states stay on the example firm; an active member is recorded on their own firm), B2 CLOSED (original reproduction and close-and-reopen variants never confirm the wrong plan). Feature closed. Pending human decisions: the sales WhatsApp number and email for `CONTACTO_VENTAS`, push/PR, and deploying Functions and rules before the client.
 - L13 Native assessment of a939ee1..HEAD (committed only): risk medium (executable change in firestore.rules), review_due false (under_budget). No native review was started.
+- L14 (2026-11-30) User: "Dale a push y publica la rama. Después, haz el deploy en firebase de todo menos de hosting (si es que se puede). Whatsapp es +34 669 531 715 y el mail es info@vertey.com". S7 reopened as T4: `CONTACTO_VENTAS` now holds both channels, so the contact buttons show after a request. One test pins the configured links (observed RED with the empty channels, then GREEN).
