@@ -4,6 +4,7 @@ import { Auth, sendEmailVerification } from '@angular/fire/auth';
 import { Functions, httpsCallable } from '@angular/fire/functions';
 import type { TipoPersona, UbicacionEmpresa } from '../../interfaces/company';
 import { esCodigoPais, type CodigoPais } from '../paises/catalogo-paises';
+import type { TamanoEquipo } from '../planes/catalogo';
 import { ClaimsSyncService } from '../services/claims-sync.service';
 import { CompanyService } from '../services/company.service';
 import { DemoSeedService, type ProgresoSeed } from '../services/demo-seed.service';
@@ -22,6 +23,8 @@ export interface DatosAlta {
   especialidad?: string;
   /** IANA; define el mes de los cupos mensuales. */
   zonaHoraria: string;
+  /** Tamaño del equipo: el servidor elige con él el plan de la prueba. */
+  personas?: TamanoEquipo;
 }
 
 export interface DatosDemo {

@@ -7,6 +7,7 @@ import { AutoservicioService, type DatosAlta } from '../../core/autoservicio/aut
 import type { ProgresoSeed } from '../../core/services/demo-seed.service';
 import { PAISES, paisDesdeZona, paisPorCodigo, regionDesdeNombre, zonaSugerida, type CodigoPais } from '../../core/paises/catalogo-paises';
 import { opcionesZona, zonaDelNavegador } from '../../core/planes/zonas';
+import type { TamanoEquipo } from '../../core/planes/catalogo';
 import type { CiudadElegida } from '../../core/ubicacion/places.service';
 import { CiudadComboboxComponent } from '../../shared/components/ciudad-combobox/ciudad-combobox';
 import type { TipoPersona, UbicacionEmpresa } from '../../interfaces/company';
@@ -105,6 +106,24 @@ const ESPECIALIDADES = [
               @if (invalido('tipoPersona')) {
                 <span id="bv-tipo-error" class="auth-field-error" role="alert">
                   Elige el tipo de persona.
+                </span>
+              }
+            </fieldset>
+
+            <fieldset class="auth-field" aria-describedby="bv-personas-error">
+              <legend class="auth-label mb-2">¿Cuántas personas trabajan en el despacho?</legend>
+              <div class="auth-options">
+                @for (t of tamanos; track t.valor) {
+                  <label class="auth-option">
+                    <input type="radio" name="personas" formControlName="personas" [value]="t.valor" [attr.value]="t.valor" />
+                    <strong>{{ t.titulo }}</strong>
+                    <span>{{ t.detalle }}</span>
+                  </label>
+                }
+              </div>
+              @if (invalido('personas')) {
+                <span id="bv-personas-error" class="auth-field-error" role="alert">
+                  Elige cuántas personas trabajan en el despacho.
                 </span>
               }
             </fieldset>
@@ -218,12 +237,18 @@ export class BienvenidaComponent {
 
   protected readonly paises = PAISES;
   protected readonly especialidadesDisponibles = ESPECIALIDADES;
+  protected readonly tamanos: readonly { valor: TamanoEquipo; titulo: string; detalle: string }[] = [
+    { valor: '1-3', titulo: '1 a 3', detalle: 'Despacho pequeño' },
+    { valor: '4-10', titulo: '4 a 10', detalle: 'Equipo mediano' },
+    { valor: '11+', titulo: '11 o más', detalle: 'Firma grande' },
+  ];
   protected readonly especialidades = signal<string[]>([]);
   protected readonly email = computed(() => this.auth.user()?.email ?? '');
 
   protected readonly form = this.fb.group({
     nombre: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]),
     tipoPersona: this.fb.control<TipoPersona | null>(null, Validators.required),
+    personas: this.fb.control<TamanoEquipo | null>(null, Validators.required),
     pais: this.fb.nonNullable.control<CodigoPais>('ES'),
     // España: slug de la comunidad autónoma. Resto: ISO 3166-2.
     region: this.fb.nonNullable.control('', Validators.required),
@@ -309,7 +334,7 @@ export class BienvenidaComponent {
   });
 
   // Método y no computed(): el estado del form no es un signal (ver login.ts).
-  protected invalido(campo: 'nombre' | 'tipoPersona' | 'region'): boolean {
+  protected invalido(campo: 'nombre' | 'tipoPersona' | 'personas' | 'region'): boolean {
     const control = this.form.controls[campo];
     return control.invalid && control.touched;
   }
@@ -360,6 +385,7 @@ export class BienvenidaComponent {
         region: v.region,
         moneda: v.moneda,
         zonaHoraria: v.zonaHoraria,
+        personas: v.personas!,
         ...(ciudad ? { ciudad } : {}),
         ...(ciudad && ubicacion ? { ubicacion } : {}),
         ...(especialidad ? { especialidad } : {}),

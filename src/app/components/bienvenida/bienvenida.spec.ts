@@ -68,9 +68,14 @@ describe('BienvenidaComponent', () => {
     return Array.from(el.querySelectorAll<HTMLButtonElement>('.auth-chip')).find((b) => b.textContent?.trim() === texto)!;
   }
 
+  function personas(el: HTMLElement, valor = '4-10'): void {
+    (el.querySelector(`input[type="radio"][name="personas"][value="${valor}"]`) as HTMLInputElement).click();
+  }
+
   function rellenar(el: HTMLElement): void {
     escribir(el, 'bv-nombre', 'García & Asociados');
     (el.querySelector('input[type="radio"][value="juridica"]') as HTMLInputElement).click();
+    personas(el);
     escribir(el, 'bv-region', 'madrid');
     escribir(el, 'bv-zona', 'America/Bogota');
   }
@@ -218,6 +223,7 @@ describe('BienvenidaComponent', () => {
         f.fixture.detectChanges();
         escribir(f.el, 'bv-nombre', 'Pérez');
         (f.el.querySelector('input[type="radio"][value="fisica"]') as HTMLInputElement).click();
+        personas(f.el);
         escribir(f.el, 'bv-ciudad', 'Medel');
         await vi.advanceTimersByTimeAsync(300);
         f.fixture.detectChanges();
@@ -233,6 +239,7 @@ describe('BienvenidaComponent', () => {
         expect(svc.crearEmpresa).toHaveBeenCalledWith({
           nombre: 'Pérez', tipoPersona: 'fisica', pais: 'CO', region: 'CO-ANT', moneda: 'COP',
           ciudad: 'Medellín', ubicacion: { placeId: 'ChIJmed', lat: 6.24, lng: -75.58 }, zonaHoraria: 'America/Bogota',
+          personas: '4-10',
         });
       } finally {
         vi.useRealTimers();
@@ -294,11 +301,30 @@ describe('BienvenidaComponent', () => {
 
     expect(svc.crearEmpresa).toHaveBeenCalledWith({
       nombre: 'García & Asociados', tipoPersona: 'juridica', pais: 'ES', region: 'madrid', moneda: 'EUR',
-      especialidad: 'Civil', zonaHoraria: 'America/Bogota',
+      especialidad: 'Civil', zonaHoraria: 'America/Bogota', personas: '4-10',
     });
     expect(svc.crearDemo).toHaveBeenCalledWith('García & Asociados', { pais: 'ES', moneda: 'EUR', zonaHoraria: 'America/Bogota' });
     expect(svc.sembrarDemo).toHaveBeenCalledWith('demo1', expect.any(Function));
     expect(svc.entrar).toHaveBeenCalledWith('real1');
+  });
+
+  it('pregunta cuántas personas trabajan en el despacho y envía la respuesta', async () => {
+    const { fixture, el } = render();
+    expect(el.textContent).toContain('¿Cuántas personas trabajan en el despacho?');
+    rellenar(el);
+    personas(el, '1-3');
+    await enviar(fixture, el);
+    expect(svc.crearEmpresa.mock.calls[0][0]).toMatchObject({ personas: '1-3' });
+  });
+
+  it('exige el tamaño del equipo', async () => {
+    const { fixture, el } = render();
+    escribir(el, 'bv-nombre', 'García');
+    (el.querySelector('input[type="radio"][value="juridica"]') as HTMLInputElement).click();
+    escribir(el, 'bv-region', 'madrid');
+    await enviar(fixture, el);
+    expect(svc.crearEmpresa).not.toHaveBeenCalled();
+    expect(el.querySelector('#bv-personas-error')?.textContent).toContain('personas');
   });
 
   it('la demo hereda país, moneda y zona del usuario', async () => {
@@ -307,6 +333,7 @@ describe('BienvenidaComponent', () => {
     fixture.detectChanges();
     escribir(el, 'bv-nombre', 'Soto');
     (el.querySelector('input[type="radio"][value="fisica"]') as HTMLInputElement).click();
+    personas(el);
     escribir(el, 'bv-region', 'CL-RM');
     escribir(el, 'bv-moneda', 'USD');
     fixture.detectChanges();
@@ -319,6 +346,7 @@ describe('BienvenidaComponent', () => {
     const { fixture, el } = render();
     escribir(el, 'bv-nombre', 'García');
     (el.querySelector('input[type="radio"][value="juridica"]') as HTMLInputElement).click();
+    personas(el);
     await enviar(fixture, el);
     expect(svc.crearEmpresa).not.toHaveBeenCalled();
     expect(el.querySelector('#bv-region-error')?.textContent).toContain('comunidad autónoma');
