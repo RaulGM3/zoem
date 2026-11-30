@@ -1,6 +1,6 @@
 // Lógica PURA de las solicitudes de plan (cierre asistido): validación de la petición y forma del documento
 // `solicitudesPlan/{companyId}`. Los valores de servidor (fechas) los añade el callable.
-import { PLANES_PAGO, type PlanPago } from '../planes/catalogo';
+import { PLANES_PAGO, TAMANOS_EQUIPO, type PlanPago, type TamanoEquipo } from '../planes/catalogo';
 import type { Validacion } from './validar';
 
 export interface SolicitudPlan {
@@ -12,14 +12,16 @@ export interface SolicitudPlan {
 const COMPANY_ID_MAX = 128;
 const TELEFONO_DIGITOS_MIN = 7;
 const TELEFONO_DIGITOS_MAX = 15;
+const TELEFONO_MAX = 32;
+const NOMBRE_MAX = 200;
 
 function registro(data: unknown): Record<string, unknown> {
   return typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
 }
 
-/** Teléfono tal y como se escribe a mano: dígitos, espacios, `+ ( ) - .`; entre 7 y 15 dígitos (E.164). */
+/** Teléfono tal y como se escribe a mano: dígitos, espacios, `+ ( ) - .`; entre 7 y 15 dígitos (E.164), 32 caracteres como mucho. */
 function telefonoValido(valor: string): boolean {
-  if (!/^[+\d\s().-]+$/.test(valor)) return false;
+  if (valor.length > TELEFONO_MAX || !/^[+\d\s().-]+$/.test(valor)) return false;
   const digitos = valor.replace(/\D/g, '').length;
   return digitos >= TELEFONO_DIGITOS_MIN && digitos <= TELEFONO_DIGITOS_MAX;
 }
@@ -76,15 +78,17 @@ export function solicitudPlanDoc(s: SolicitudPlan, ctx: ContextoSolicitud): Reco
     planActual: texto(suscripcion['plan']),
     estadoSuscripcion: texto(suscripcion['estado']),
     periodoFin: suscripcion['periodoFin'] ?? null,
-    personas: texto(empresa['personas']),
+    // El despacho puede editar su documento: solo se copian los tres tamaños conocidos.
+    personas: TAMANOS_EQUIPO.includes(empresa['personas'] as TamanoEquipo) ? (empresa['personas'] as TamanoEquipo) : null,
     pais: texto(empresa['pais']),
     moneda: texto(empresa['moneda']),
     uid: ctx.uid,
     email: ctx.email,
-    nombre: texto(ctx.nombre),
+    nombre: texto(ctx.nombre)?.slice(0, NOMBRE_MAX) ?? null,
     rol: texto(ctx.rol),
-    // Un teléfono dado en una solicitud anterior no se pierde si esta vez no se escribe.
-    telefono: s.telefono ?? texto(ctx.previa?.['telefono']),
+    // Un teléfono dado antes por la MISMA persona no se pierde si esta vez no lo escribe; el de otra persona
+    // no se le atribuye.
+    telefono: s.telefono ?? (ctx.previa?.['uid'] === ctx.uid ? texto(ctx.previa?.['telefono']) : null),
     desdeDemo: ctx.desdeDemo,
     estado: 'pendiente',
     veces: (typeof veces === 'number' && Number.isFinite(veces) && veces > 0 ? veces : 0) + 1,

@@ -28,9 +28,9 @@ export interface SolicitudPlan {
   atendidaEn: Timestamp | null;
 }
 
-/** Misma regla que el servidor: dígitos, espacios y `+ ( ) - .`, con entre 7 y 15 dígitos. */
+/** Misma regla que el servidor: dígitos, espacios y `+ ( ) - .`, con entre 7 y 15 dígitos y 32 caracteres como mucho. */
 export function telefonoValido(valor: string): boolean {
-  if (!/^[+\d\s().-]+$/.test(valor)) return false;
+  if (valor.length > 32 || !/^[+\d\s().-]+$/.test(valor)) return false;
   const digitos = valor.replace(/\D/g, '').length;
   return digitos >= 7 && digitos <= 15;
 }

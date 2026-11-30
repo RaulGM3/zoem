@@ -54,17 +54,25 @@ export const solicitarPlan = onCall<unknown, Promise<{ ok: true }>>(
     const db = admin.firestore();
     const origen = await db.doc(`companies/${companyId}`).get();
     if (!origen.exists) throw new HttpsError('not-found', 'La empresa no existe');
-    const rol = (await db.doc(`companies/${companyId}/members/${uid}`).get()).get('role') as string | undefined;
+    let rol = (await db.doc(`companies/${companyId}/members/${uid}`).get()).get('role') as string | undefined;
 
     let destinoId = companyId;
     let empresa = origen.data();
     const desdeDemo = esEmpresaDemo(empresa);
     if (desdeDemo) {
+      // `empresasAutoservicio/{uid}` dice quién CREÓ el despacho, no quién sigue en él: la solicitud solo se
+      // apunta al despacho propio si el usuario es hoy miembro activo; si no, se queda en el de ejemplo.
       const propiaId = (await db.doc(`empresasAutoservicio/${uid}`).get()).get('companyId') as string | undefined;
-      const propia = propiaId ? await db.doc(`companies/${propiaId}`).get() : null;
-      if (propia?.exists && !esEmpresaDemo(propia.data())) {
-        destinoId = propia.id;
-        empresa = propia.data();
+      if (propiaId) {
+        const [propia, miembro] = await Promise.all([
+          db.doc(`companies/${propiaId}`).get(),
+          db.doc(`companies/${propiaId}/members/${uid}`).get(),
+        ]);
+        if (propia.exists && !esEmpresaDemo(propia.data()) && miembro.get('estado') === 'activo') {
+          destinoId = propiaId;
+          empresa = propia.data();
+          rol = miembro.get('role') as string | undefined;
+        }
       }
     }
 
