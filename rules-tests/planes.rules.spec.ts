@@ -413,6 +413,21 @@ describe('cupos de uso (contadores mantenidos por Functions)', () => {
 
 // ---- Los clientes no tocan los contadores ni los derechos ---------------------------------------
 describe('integridad de contadores y derechos', () => {
+  it('un miembro descarta una llamada o le asocia un contacto, pero no cambia su duración (se factura)', async () => {
+    await con(sus({ plan: 'equipo' }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'agentMappings/ag1'), { agentId: 'ag1', companyId: CID });
+      await setDoc(doc(db, 'llamadas/l1'), { agentId: 'ag1', estado: 'completada', duracionSegundos: 60 });
+      await setDoc(doc(db, 'llamadas/sinDuracion'), { agentId: 'ag1', estado: 'completada' });
+    });
+    const llamada = (id: string) => doc(firestoreDe(env, 'usuario'), `llamadas/${id}`);
+    await assertSucceeds(updateDoc(llamada('l1'), { descartada: true }));
+    await assertSucceeds(updateDoc(llamada('l1'), { contactId: 'ct1' }));
+    await assertSucceeds(updateDoc(llamada('sinDuracion'), { descartada: true }));
+    await assertFails(updateDoc(llamada('l1'), { duracionSegundos: 6000 }));
+    await assertFails(updateDoc(llamada('sinDuracion'), { duracionSegundos: 6000 }));
+  });
   beforeEach(() => con(restringida()));
 
   it('nadie (ni Admin) escribe en uso/*; los miembros sí lo leen', async () => {

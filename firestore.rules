@@ -893,13 +893,15 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/agentMappings/$(resource.data.agentId));
       }
       allow read: if isSuper() || (callMapped() && isMember(callCompanyId()));
-      // update operativo (descartar / asociar contacto) sin reasignar el agentId.
+      // update operativo (descartar / asociar contacto) sin reasignar el agentId ni tocar la duración
+      // (`duracionSegundos` alimenta el contador de Recepción IA que se factura: solo la escribe el webhook).
       // canWrite (no isMember) → un Viewer NO puede modificar llamadas.
       allow update: if isSuper()
         || (callMapped()
             && canWrite(callCompanyId())
             && tieneFuncion(callCompanyId(), 'recepcionIA')
-            && request.resource.data.agentId == resource.data.agentId);
+            && request.resource.data.agentId == resource.data.agentId
+            && request.resource.data.get('duracionSegundos', null) == resource.data.get('duracionSegundos', null));
       allow create, delete: if isSuper();
     }
 
