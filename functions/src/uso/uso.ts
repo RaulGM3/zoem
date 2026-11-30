@@ -2,7 +2,7 @@
  * Contadores de uso por empresa (lógica PURA + un adaptador mínimo de escritura).
  *
  *   companies/{cid}/uso/total     → casosActivos, contactos, plantillas, usuarios, documentosBytes
- *   companies/{cid}/uso/{yyyy-mm} → accionesMes, iaMensajesMes
+ *   companies/{cid}/uso/{yyyy-mm} → accionesMes, iaMensajesMes, recepcionIASegundos
  *
  * Los mantienen triggers (Admin SDK); los clientes SOLO leen. Las security rules consultan estos docs
  * para dejar crear o no. Son EVENTUALMENTE consistentes (el trigger tarda ~1 s): varias altas
@@ -15,14 +15,23 @@ import { periodoMensual } from './periodo';
  * `archivo` = doc_files, contact_files y doc_slots (todas sus versiones); `factura` = adjunto de una factura
  * recibida; `docTemplate` = archivo fuente de una plantilla de documento. Los tres suman a `documentosBytes`.
  */
-export type TipoUso = 'caso' | 'contacto' | 'plantilla' | 'miembro' | 'archivo' | 'accion' | 'factura' | 'docTemplate';
-export type CampoUso = 'casosActivos' | 'contactos' | 'plantillas' | 'usuarios' | 'documentosBytes' | 'accionesMes' | 'iaMensajesMes';
+export type TipoUso = 'caso' | 'contacto' | 'plantilla' | 'miembro' | 'archivo' | 'accion' | 'factura' | 'docTemplate' | 'llamada';
+export type CampoUso =
+  | 'casosActivos' | 'contactos' | 'plantillas' | 'usuarios' | 'documentosBytes' | 'accionesMes' | 'iaMensajesMes'
+  | 'recepcionIASegundos';
 type Datos = Record<string, unknown> | undefined;
 
 export const CAMPO_DE: Record<TipoUso, CampoUso> = {
   caso: 'casosActivos', contacto: 'contactos', plantilla: 'plantillas', miembro: 'usuarios', archivo: 'documentosBytes', accion: 'accionesMes',
   factura: 'documentosBytes', docTemplate: 'documentosBytes',
+  // Recepción IA: se cuenta por segundos y se pasa a minutos al facturar el mes. Solo cuenta (sin cupo ni cobro).
+  llamada: 'recepcionIASegundos',
 };
+
+/** Tipos que se cuentan por mes (en la zona de la empresa) en vez de en `total`. */
+export function esMensual(tipo: TipoUso): boolean {
+  return tipo === 'accion' || tipo === 'llamada';
+}
 
 const ESTADOS_CASO_ACTIVO = new Set(['pendiente', 'en_proceso', 'urgente']);
 
@@ -31,9 +40,10 @@ const ESTADOS_CASO_ACTIVO = new Set(['pendiente', 'en_proceso', 'urgente']);
  * de la empresa (mismo valor que `derechos.periodoUso.clave`, que es lo que leen las rules).
  */
 export function docUsoDe(tipo: TipoUso, cuando: Date, zona: string): string {
-  return tipo === 'accion' ? periodoMensual(cuando, zona).clave : 'total';
+  return esMensual(tipo) ? periodoMensual(cuando, zona).clave : 'total';
 }
 
+/** Cantidad positiva y finita (bytes, segundos); cualquier otra cosa cuenta 0. */
 const bytesValidos = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
@@ -73,6 +83,7 @@ function valor(tipo: TipoUso, id: string, d: Datos, esDemo: boolean): number {
     case 'archivo': return bytesArchivo(d);
     case 'factura': return bytesValidos((d['adjunto'] as Record<string, unknown> | undefined)?.['size']);
     case 'docTemplate': return d['deleted'] === true ? 0 : bytesValidos(d['sourceSizeBytes']);
+    case 'llamada': return Math.round(bytesValidos(d['duracionSegundos']));
   }
 }
 

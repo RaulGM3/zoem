@@ -246,6 +246,6 @@ export { expirarPruebas } from './autoservicio/expirarPruebas';
 // ─── Planes: derechos denormalizados, contadores de uso y cupo de IA (fase 3) ─
 export { sincronizarDerechos } from './planes/sincronizar';
 export { avanzarPeriodosUso } from './planes/avanzarPeriodos';
-export { onPlantillaUso, onMiembroUso, onArchivoCasoUso, onArchivoContactoUso, onAccionRegistroUso, onSlotCasoUso, onFacturaRecibidaUso, onDocTemplateUso } from './uso/triggers';
+export { onPlantillaUso, onMiembroUso, onArchivoCasoUso, onArchivoContactoUso, onAccionRegistroUso, onSlotCasoUso, onFacturaRecibidaUso, onDocTemplateUso, onLlamadaUso } from './uso/triggers';
 export { recalcularUso } from './uso/recontar';
 export { reservarIA } from './ia/reservarIA';

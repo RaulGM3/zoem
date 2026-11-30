@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deltaUso, docUsoDe, sumarUso, type UsoDb } from './uso';
+import { CAMPO_DE, deltaUso, docUsoDe, sumarUso, type UsoDb } from './uso';
 
 describe('docUsoDe', () => {
   it('los contadores no mensuales viven en `total`', () => {
     for (const t of ['caso', 'contacto', 'plantilla', 'miembro', 'archivo', 'factura', 'docTemplate'] as const) {
       expect(docUsoDe(t, new Date('2026-03-05T10:00:00Z'), 'Europe/Madrid')).toBe('total');
     }
+  });
+  it('las llamadas de Recepción IA también cuentan por mes de la zona de la empresa', () => {
+    const t = new Date('2026-03-31T23:30:00Z');
+    expect(docUsoDe('llamada', t, 'Europe/Madrid')).toBe('2026-04');
+    expect(docUsoDe('llamada', t, 'America/Bogota')).toBe('2026-03');
   });
   it('las acciones usan el mes de la zona de la empresa, no el UTC', () => {
     const t = new Date('2026-03-31T23:30:00Z'); // 01:30 del 1 de abril en Madrid (UTC+2)
@@ -126,5 +131,22 @@ describe('sumarUso', () => {
     const sumar = vi.fn();
     await sumarUso({ sumar }, 'c1', '2026-10', 'accionesMes', 1);
     expect(sumar).toHaveBeenCalledWith('companies/c1/uso/2026-10', 'accionesMes', 1);
+  });
+});
+
+describe('deltaUso · segundos de Recepción IA', () => {
+  it('una llamada nueva suma su duración en segundos', () => {
+    expect(deltaUso('llamada', 'conv1', undefined, { duracionSegundos: 95 }, false)).toBe(95);
+  });
+  it('duración ausente, negativa o no numérica no suma', () => {
+    for (const duracionSegundos of [undefined, -3, Number.NaN, '60', Infinity]) {
+      expect(deltaUso('llamada', 'conv1', undefined, { duracionSegundos }, false)).toBe(0);
+    }
+  });
+  it('las llamadas de ejemplo (`demo-…`) de una empresa demo no cuentan', () => {
+    expect(deltaUso('llamada', 'demo-c1-l1', undefined, { duracionSegundos: 120 }, true)).toBe(0);
+  });
+  it('el campo es recepcionIASegundos', () => {
+    expect(CAMPO_DE.llamada).toBe('recepcionIASegundos');
   });
 });

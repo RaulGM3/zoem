@@ -1,5 +1,8 @@
+import * as admin from 'firebase-admin';
 import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/firestore';
+import * as logger from 'firebase-functions/logger';
 import { contarUso } from './aplicar';
+import { empresaDeLlamada } from './llamadas';
 
 const DB = '(default)';
 
@@ -70,5 +73,30 @@ export const onDocTemplateUso = onDocumentWritten(
   { document: 'companies/{cid}/docTemplates/{templateId}', database: DB },
   async (event) => {
     await contarUso('docTemplate', event.params['cid'], event.params['templateId'], event.data?.before?.data() as Datos, event.data?.after?.data() as Datos);
+  },
+);
+
+/**
+ * Segundos de Recepción IA por empresa y mes (`uso/{yyyy-mm}.recepcionIASegundos`). Solo cuenta: no limita ni
+ * cobra. El webhook reescribe la misma llamada con `set` si ElevenLabs reintenta, así que solo se cuenta al crearla.
+ * Una llamada sin agentMapping se registra y se omite; nunca lanza.
+ */
+export const onLlamadaUso = onDocumentCreated(
+  { document: 'llamadas/{conversationId}', database: DB },
+  async (event) => {
+    const llamada = event.data?.data() as Datos;
+    const cid = await empresaDeLlamada(llamada, async (agentId) =>
+      (await admin.firestore().doc(`agentMappings/${agentId}`).get()).data(),
+    ).catch((e: Error) => {
+      logger.error('onLlamadaUso: no se pudo leer el agentMapping', { error: e.message });
+      return null;
+    });
+    if (!cid) {
+      logger.warn('Llamada sin empresa (sin agentMapping): no se cuentan sus segundos', {
+        conversationId: event.params['conversationId'], agentId: llamada?.['agentId'],
+      });
+      return;
+    }
+    await contarUso('llamada', cid, event.params['conversationId'], undefined, llamada, new Date(event.time));
   },
 );
