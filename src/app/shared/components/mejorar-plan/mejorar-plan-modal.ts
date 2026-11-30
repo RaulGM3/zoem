@@ -58,9 +58,12 @@ const SIGUIENTE_PLAN: Record<PlanId, PlanId> = { demo: 'equipo', esencial: 'equi
             <ul class="flex-1 list-disc space-y-1 pl-4" style="color:var(--text-body)">
               @for (pt of p.puntos; track pt) { <li>{{ pt }}</li> }
             </ul>
-            @if (p.id === planActual()) {
+            @if (p.id === planActual() && !eligeActual()) {
               <p class="text-xs font-semibold" style="color:var(--text-strong)">Tu plan actual</p>
             } @else {
+              @if (p.id === planActual()) {
+                <p class="text-xs font-semibold" style="color:var(--text-strong)">El plan de tu despacho</p>
+              }
               <button type="button" [attr.data-solicitar]="p.id" (click)="solicitar.emit(p.id)"
                 class="tap-target min-h-11 rounded-xl bg-[var(--brand)] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
                 Elegir {{ p.nombre }}
@@ -78,6 +81,11 @@ export class MejorarPlanModalComponent {
   readonly open = input.required<boolean>();
   readonly planActual = input.required<PlanId>();
   readonly funcion = input<Funcion | null>(null);
+  /**
+   * El despacho todavía no paga su plan (está en prueba o en solo lectura): su plan también se puede elegir y
+   * es el que pide el botón principal. Si no, el plan actual solo se marca y se propone el siguiente.
+   */
+  readonly eligeActual = input(false);
 
   /** Causa concreta del bloqueo; si falta, el modal es la comparación de planes genérica. */
   readonly motivo = input<MotivoBloqueo | null>(null);
@@ -95,8 +103,14 @@ export class MejorarPlanModalComponent {
     afterNextRender(() => this.titular()?.nativeElement.focus());
   }
 
-  /** Plan que pide el botón principal: el siguiente por tamaño (la demo propone Equipo). */
-  protected readonly planSugerido = computed<PlanId>(() => SIGUIENTE_PLAN[this.planActual()]);
+  /**
+   * Plan que pide el botón principal: el del despacho si aún no lo paga (`eligeActual`); si no, el siguiente
+   * por tamaño. La demo no tiene tarjeta propia y propone Equipo.
+   */
+  protected readonly planSugerido = computed<PlanId>(() => {
+    const actual = this.planActual();
+    return this.eligeActual() && this.planes.some((p) => p.id === actual) ? actual : SIGUIENTE_PLAN[actual];
+  });
 
   protected readonly textoBloqueo = computed(() => {
     const m = this.motivo();

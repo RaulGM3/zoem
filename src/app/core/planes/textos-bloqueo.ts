@@ -25,10 +25,15 @@ function renovacion(ahora: Date, zona: string): string {
   return new Intl.DateTimeFormat('es', { timeZone: zona, day: 'numeric', month: 'long' }).format(fin);
 }
 
-/** MB binarios (como el catálogo): 1024 MB = 1 GB, 1024 GB = 1 TB. */
+const UN_DECIMAL = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
+
+/**
+ * MB binarios (como el catálogo): 1024 MB = 1 GB, 1024 GB = 1 TB. Un límite puesto a mano que no es múltiplo
+ * exacto se redondea a un decimal ("19,5 GB") en vez de enseñar los MB crudos.
+ */
 function almacenamiento(mb: number): string {
-  if (mb >= 1_048_576 && mb % 1_048_576 === 0) return `${mb / 1_048_576} TB`;
-  return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;
+  if (mb >= 1_048_576) return `${UN_DECIMAL.format(mb / 1_048_576)} TB`;
+  return mb >= 1024 ? `${UN_DECIMAL.format(mb / 1024)} GB` : `${mb} MB`;
 }
 
 const CTA = 'Elegir plan';

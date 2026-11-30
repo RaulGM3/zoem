@@ -30,6 +30,41 @@ describe('MejorarPlanModalComponent', () => {
     expect(el.querySelectorAll('button[data-solicitar]').length).toBe(2);
   });
 
+  it('en prueba o en solo lectura (eligeActual) el plan del despacho también se puede elegir', async () => {
+    const f = await montar('esencial');
+    f.componentRef.setInput('eligeActual', true);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Tu plan actual');
+    expect(el.querySelectorAll('button[data-solicitar]').length).toBe(3);
+    const elegidos: string[] = [];
+    f.componentInstance.solicitar.subscribe((p) => elegidos.push(p));
+    el.querySelector<HTMLButtonElement>('button[data-solicitar="esencial"]')!.click();
+    expect(elegidos).toEqual(['esencial']);
+  });
+
+  it('con eligeActual, el botón principal del bloqueo pide el plan del despacho, no el siguiente', async () => {
+    const f = await montar('esencial', null);
+    f.componentRef.setInput('eligeActual', true);
+    f.componentRef.setInput('motivo', { tipo: 'soloLectura', recurso: 'suscripcion' });
+    f.detectChanges();
+    const elegidos: string[] = [];
+    f.componentInstance.solicitar.subscribe((p) => elegidos.push(p));
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="causa-bloqueo"] button')!.click();
+    expect(elegidos).toEqual(['esencial']);
+  });
+
+  it('una demo (sin tarjeta propia) sigue proponiendo Equipo aunque esté terminada', async () => {
+    const f = await montar('demo', null);
+    f.componentRef.setInput('eligeActual', true);
+    f.componentRef.setInput('motivo', { tipo: 'demoTerminada', recurso: 'demo' });
+    f.detectChanges();
+    const elegidos: string[] = [];
+    f.componentInstance.solicitar.subscribe((p) => elegidos.push(p));
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="causa-bloqueo"] button')!.click();
+    expect(elegidos).toEqual(['equipo']);
+  });
+
   it('menciona la función que motivó el aviso', async () => {
     const f = await montar('esencial', 'tesoreria');
     expect((f.nativeElement as HTMLElement).textContent).toContain('Tesorería');

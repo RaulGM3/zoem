@@ -17,6 +17,7 @@ import { MejorarPlanModalComponent } from './mejorar-plan-modal';
   template: `
     @if (mejora.abierto()) {
       <app-mejorar-plan-modal [open]="true" [planActual]="plan.plan()" [funcion]="mejora.funcion()"
+        [eligeActual]="plan.enPrueba() || plan.soloLectura()"
         [motivo]="mejora.motivo()" [zona]="zona()" [ahora]="plan.ahora()"
         (closed)="mejora.cerrar()" (solicitar)="solicitar()" />
     }

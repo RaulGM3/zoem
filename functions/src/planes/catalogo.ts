@@ -75,6 +75,8 @@ export interface Suscripcion {
   periodoFin?: FechaFlexible;
   origen: OrigenSuscripcion;
   ajustes?: AjustesDerechos;
+  /** Plan guardado antes de la migración a esencial/equipo/firma (lo escribe el backfill para poder revertir). */
+  planAnterior?: string | null;
 }
 
 const todas = (valor: boolean): Record<Funcion, boolean> =>

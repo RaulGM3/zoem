@@ -31,6 +31,9 @@ describe('textosBloqueo', () => {
     expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 102_400, limite: 102_400 }, base).titulo).toBe('Has llenado tus 100 GB de documentos del plan Esencial');
     expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 1_048_576, limite: 1_048_576 }, { ...base, plan: 'firma' }).titulo).toBe('Has llenado tus 1 TB de documentos del plan Firma');
     expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 500, limite: 500 }, base).descripcion).toContain('siguen accesibles');
+    // Un límite puesto a mano que no es múltiplo binario exacto se enseña en GB/TB con un decimal, no en MB crudos.
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 20_000, limite: 20_000 }, base).titulo).toBe('Has llenado tus 19,5 GB de documentos del plan Esencial');
+    expect(textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 1_500_000, limite: 1_500_000 }, base).titulo).toBe('Has llenado tus 1,4 TB de documentos del plan Esencial');
   });
   it('documentos con detalle (el archivo elegido no cabe): lo cuenta con las cifras exactas y conserva lo subido', () => {
     const t = textosBloqueo({ tipo: 'cupo', recurso: 'documentosMB', usado: 498, limite: 500, detalle: 'No queda espacio: te quedan 2 MB y el archivo ocupa 5 MB.' }, base);

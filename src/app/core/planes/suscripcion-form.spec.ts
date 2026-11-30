@@ -26,6 +26,14 @@ describe('suscripcionDesdeForm', () => {
     expect(s.ajustes).toEqual({ limites: { usuarios: 20 } });
     expect(s.origen).toBe('stripe');
   });
+
+  it('conserva planAnterior (lo guarda el backfill para poder revertir la migración)', () => {
+    const previa: Suscripcion = { plan: 'equipo', estado: 'activa', complementos: [], origen: 'manual', planAnterior: 'pro' };
+    const s = suscripcionDesdeForm({ plan: 'firma', estado: 'activa', periodoFin: '', complementos: [] }, previa)!;
+    expect(s.planAnterior).toBe('pro');
+    const sinAnterior = suscripcionDesdeForm({ plan: 'firma', estado: 'activa', periodoFin: '', complementos: [] })!;
+    expect('planAnterior' in sinAnterior).toBe(false);
+  });
 });
 
 describe('formDesdeSuscripcion', () => {

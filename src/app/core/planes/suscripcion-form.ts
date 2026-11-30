@@ -20,6 +20,8 @@ export function suscripcionDesdeForm(f: SuscripcionForm, previa?: Suscripcion): 
   };
   if (f.periodoFin) s.periodoFin = new Date(`${f.periodoFin}T23:59:59Z`);
   if (previa?.ajustes) s.ajustes = previa.ajustes;
+  // El guardado reemplaza el mapa entero: lo que no se copie aquí se pierde.
+  if (previa?.planAnterior !== undefined) s.planAnterior = previa.planAnterior;
   return s;
 }
 
