@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { solicitudPlanDoc, validarSolicitudPlan } from './solicitudPlan';
+import { debeAvisar, solicitudPlanDoc, validarSolicitudPlan } from './solicitudPlan';
 
 describe('validarSolicitudPlan', () => {
   it('acepta empresa y plan de pago; el teléfono es opcional y se recorta', () => {
@@ -60,5 +60,15 @@ describe('solicitudPlanDoc', () => {
   it('un contador previo corrupto empieza de nuevo en 1', () => {
     const d = solicitudPlanDoc({ companyId: 'c1', plan: 'equipo' }, { ...quien, empresa, desdeDemo: false, previa: { veces: 'muchas' } });
     expect(d['veces']).toBe(1);
+  });
+});
+
+describe('debeAvisar', () => {
+  it('avisa de una solicitud nueva y de una que vuelve tras haber sido atendida', () => {
+    expect(debeAvisar(undefined)).toBe(true);
+    expect(debeAvisar({ estado: 'atendida', plan: 'equipo' })).toBe(true);
+  });
+  it('mientras sigue pendiente no vuelve a avisar: repetir la petición no puede inundar de avisos', () => {
+    expect(debeAvisar({ estado: 'pendiente', plan: 'equipo' })).toBe(false);
   });
 });

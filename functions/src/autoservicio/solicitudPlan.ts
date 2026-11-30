@@ -91,3 +91,11 @@ export function solicitudPlanDoc(s: SolicitudPlan, ctx: ContextoSolicitud): Reco
     atendidaEn: null,
   };
 }
+
+/**
+ * ¿Hay que avisar a ventas? Solo cuando la solicitud es nueva o vuelve tras haber sido atendida. Mientras sigue
+ * pendiente ya está en su lista, y repetir la petición (cualquier miembro puede) no debe generar más avisos.
+ */
+export function debeAvisar(previa: Record<string, unknown> | undefined): boolean {
+  return previa?.['estado'] !== 'pendiente';
+}

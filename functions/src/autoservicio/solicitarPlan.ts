@@ -4,7 +4,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import { assertCompanyAccess } from '../lib/assertCompanyAccess';
 import { enviarPush, type NotifyDb, type NotifyMessaging } from '../notificaciones/notify';
-import { solicitudPlanDoc, validarSolicitudPlan } from './solicitudPlan';
+import { debeAvisar, solicitudPlanDoc, validarSolicitudPlan } from './solicitudPlan';
 import { esEmpresaDemo } from './suscripcion';
 
 const RUTA_SUPERUSER = '/superuser/solicitudes';
@@ -70,8 +70,10 @@ export const solicitarPlan = onCall<unknown, Promise<{ ok: true }>>(
 
     const ref = db.doc(`solicitudesPlan/${destinoId}`);
     const nombre = (request.auth?.token?.['name'] as string | undefined) ?? null;
+    let avisar = false;
     await db.runTransaction(async (tx) => {
       const previa = (await tx.get(ref)).data();
+      avisar = debeAvisar(previa);
       tx.set(ref, {
         ...solicitudPlanDoc({ ...v.valor, companyId: destinoId }, { uid, email, nombre, rol, empresa, desdeDemo, previa }),
         creadaEn: previa?.['creadaEn'] ?? FieldValue.serverTimestamp(),
@@ -80,7 +82,7 @@ export const solicitarPlan = onCall<unknown, Promise<{ ok: true }>>(
     });
 
     logger.info('Solicitud de plan', { uid, companyId: destinoId, plan: v.valor.plan, desdeDemo });
-    await avisarSuperusuarios(String(empresa?.['name'] ?? ''), v.valor.plan);
+    if (avisar) await avisarSuperusuarios(String(empresa?.['name'] ?? ''), v.valor.plan);
     return { ok: true };
   },
 );
