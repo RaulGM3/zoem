@@ -88,6 +88,8 @@ describe('validarAlta', () => {
     [{ ...valida, especialidad: 'x'.repeat(121) }, 'especialidad'],
     [{ ...valida, zonaHoraria: 'Mars/Olympus' }, 'zonaHoraria'],
     [{ ...valida, zonaHoraria: '+01:00' }, 'zonaHoraria'],
+    [{ ...valida, personas: '2' }, 'personas'],
+    [{ ...valida, personas: 3 }, 'personas'],
     [{ ...valida, zonaHoraria: 42 }, 'zonaHoraria'],
     [null, 'nombre'],
     ['texto', 'nombre'],
@@ -95,6 +97,22 @@ describe('validarAlta', () => {
     const r = validarAlta(data);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.campos).toContain(campo);
+  });
+});
+
+describe('validarAlta · tamaño del equipo', () => {
+  it('acepta 1-3, 4-10 y 11+', () => {
+    for (const personas of ['1-3', '4-10', '11+'] as const) {
+      const r = validarAlta({ ...valida, personas });
+      expect(r.ok && r.valor.personas).toBe(personas);
+    }
+  });
+  it('ausente o vacío (cliente anterior): no se guarda y el plan queda por defecto', () => {
+    for (const personas of [undefined, null, '']) {
+      const r = validarAlta({ ...valida, personas });
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.valor).not.toHaveProperty('personas');
+    }
   });
 });
 

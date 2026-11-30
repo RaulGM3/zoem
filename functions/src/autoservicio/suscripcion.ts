@@ -1,7 +1,7 @@
 // Lógica PURA de suscripción para las Functions. Espeja los tipos de
 // src/app/core/planes/catalogo.ts (las Functions no importan del cliente).
 
-import type { ComplementoId } from '../planes/catalogo';
+import { PLAN_POR_TAMANO, type ComplementoId, type PlanPago, type TamanoEquipo } from '../planes/catalogo';
 
 export const DIAS_PRUEBA = 14;
 /** El despacho de ejemplo dura 14 días desde su creación; después queda en solo lectura. */
@@ -23,17 +23,19 @@ export interface EmpresaConSuscripcion {
   suscripcion?: Partial<SuscripcionDoc>;
 }
 
-/**
- * Prueba del autoservicio: 14 días con el plan del despacho; al vencer queda en solo lectura.
- * Hasta que el alta pregunte el tamaño del equipo, el plan es `equipo`.
- */
-export function suscripcionInicial(ahora: Date) {
+/** Plan de la prueba según el tamaño del equipo; sin dato (cliente anterior) => `equipo`. */
+export function planPorPersonas(personas: TamanoEquipo | undefined): PlanPago {
+  return personas ? PLAN_POR_TAMANO[personas] : 'equipo';
+}
+
+/** Prueba del autoservicio: 14 días con el plan del despacho; al vencer queda en solo lectura. */
+export function suscripcionInicial(ahora: Date, plan: PlanPago) {
   return {
-    plan: 'equipo' as const,
+    plan,
     estado: 'prueba' as const,
     periodoFin: new Date(ahora.getTime() + DIAS_PRUEBA * MS_DIA),
     complementos: [] as ComplementoId[],
-    origen: 'free' as const,
+    origen: 'autoservicio' as const,
   };
 }
 

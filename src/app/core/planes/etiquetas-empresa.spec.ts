@@ -3,7 +3,7 @@ import type { Suscripcion } from './catalogo';
 import { etiquetasEmpresa } from './etiquetas-empresa';
 
 const ahora = new Date('2026-10-09T12:00:00Z');
-const sus = (over: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'free', ...over });
+const sus = (over: Partial<Suscripcion>): Suscripcion => ({ plan: 'esencial', complementos: [], estado: 'activa', origen: 'autoservicio', ...over });
 
 describe('etiquetasEmpresa', () => {
   it('empresa legada sin suscripcion: equipo (legada), sin marcas', () => {

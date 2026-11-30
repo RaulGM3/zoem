@@ -3,7 +3,7 @@
 import { derechosParaDoc } from '../planes/derechosDoc';
 import { paisPorCodigo, type CodigoPais } from '../paises/catalogo-paises';
 import { ZONA_POR_DEFECTO } from '../uso/periodo';
-import { suscripcionDemo, suscripcionInicial } from './suscripcion';
+import { planPorPersonas, suscripcionDemo, suscripcionInicial } from './suscripcion';
 import type { AltaEmpresa } from './validar';
 
 export interface ContextoAlta {
@@ -24,7 +24,7 @@ function geoDoc(pais: CodigoPais, region: string) {
 }
 
 export function empresaAutoservicioDoc(alta: AltaEmpresa, ctx: ContextoAlta) {
-  const suscripcion = suscripcionInicial(ctx.ahora);
+  const suscripcion = suscripcionInicial(ctx.ahora, planPorPersonas(alta.personas));
   return {
     name: alta.nombre,
     slug: ctx.slug,

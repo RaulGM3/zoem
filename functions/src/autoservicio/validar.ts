@@ -1,6 +1,7 @@
 // Validación pura del alta en autoservicio (sin Firebase): testeable y reutilizable.
 import { esCodigoPais, paisPorCodigo, regionEnPais, type CodigoPais } from '../paises/catalogo-paises';
 import { esZonaValida } from '../uso/periodo';
+import { TAMANOS_EQUIPO, type TamanoEquipo } from '../planes/catalogo';
 
 export interface Ubicacion {
   placeId: string;
@@ -22,6 +23,8 @@ export interface AltaEmpresa {
   especialidad?: string;
   /** IANA; define el mes de los cupos mensuales. */
   zonaHoraria: string;
+  /** Tamaño del equipo: decide el plan de la prueba. Ausente (clientes anteriores) => plan por defecto. */
+  personas?: TamanoEquipo;
 }
 
 export type Validacion<T> = { ok: true; valor: T } | { ok: false; campos: string[] };
@@ -115,6 +118,12 @@ export function validarAlta(data: unknown): Validacion<AltaEmpresa> {
     }
   }
 
+  let personas: TamanoEquipo | undefined;
+  if (d['personas'] !== undefined && d['personas'] !== null && d['personas'] !== '') {
+    if (TAMANOS_EQUIPO.includes(d['personas'] as TamanoEquipo)) personas = d['personas'] as TamanoEquipo;
+    else campos.push('personas');
+  }
+
   if (campos.length > 0) return { ok: false, campos };
   return {
     ok: true,
@@ -129,6 +138,7 @@ export function validarAlta(data: unknown): Validacion<AltaEmpresa> {
       ...(ciudad ? { ciudad } : {}),
       ...(ubicacion ? { ubicacion } : {}),
       ...(especialidad ? { especialidad } : {}),
+      ...(personas ? { personas } : {}),
     },
   };
 }

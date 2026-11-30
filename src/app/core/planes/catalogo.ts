@@ -49,9 +49,14 @@ export interface Derechos {
 export type PlanId = 'demo' | 'esencial' | 'equipo' | 'firma';
 export type PlanPago = Exclude<PlanId, 'demo'>;
 export const PLANES_PAGO: readonly PlanPago[] = ['esencial', 'equipo', 'firma'];
+
+/** Respuesta del alta a "¿cuántas personas trabajan en el despacho?": decide el plan de la prueba. */
+export type TamanoEquipo = '1-3' | '4-10' | '11+';
+export const TAMANOS_EQUIPO: readonly TamanoEquipo[] = ['1-3', '4-10', '11+'];
+export const PLAN_POR_TAMANO: Record<TamanoEquipo, PlanPago> = { '1-3': 'esencial', '4-10': 'equipo', '11+': 'firma' };
 export type ComplementoId = 'tesoreria' | 'usuariosExtra5' | 'recepcionIATarifaPlana';
 export type EstadoSuscripcion = 'prueba' | 'activa' | 'vencida' | 'cancelada';
-export type OrigenSuscripcion = 'free' | 'stripe' | 'manual';
+export type OrigenSuscripcion = 'autoservicio' | 'stripe' | 'manual';
 
 /** Ajustes manuales del superuser. `null` en un límite = ilimitado (serializable). */
 export interface AjustesDerechos {

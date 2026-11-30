@@ -234,7 +234,7 @@ service cloud.firestore {
       }
 
       // ---- Finanzas / tesorería: Admin + Gestor ----------------------
-      // Plan: escribir exige la función `tesoreria` (free la ve pero no la escribe; nunca se borra nada:
+      // Plan: escribir exige la función `tesoreria` (sin ella se ve pero no se escribe; nunca se borra nada:
       // al bajar de plan queda en solo lectura). Leer sigue igual.
       match /cuentas/{doc=**}                { allow read: if isSuper() || isManager(cid); allow write: if isSuper() || tesoreriaWrite(cid); }
       match /cierres_caja/{doc=**}           { allow read: if isSuper() || isManager(cid); allow write: if isSuper() || tesoreriaWrite(cid); }

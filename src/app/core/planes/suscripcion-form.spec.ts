@@ -34,7 +34,7 @@ describe('formDesdeSuscripcion', () => {
   });
   it('lee Timestamp y lo pasa a yyyy-mm-dd', () => {
     const f = formDesdeSuscripcion({
-      plan: 'esencial', estado: 'prueba', complementos: ['tesoreria'], origen: 'free',
+      plan: 'esencial', estado: 'prueba', complementos: ['tesoreria'], origen: 'autoservicio',
       periodoFin: { toDate: () => new Date('2026-10-23T23:59:59Z') },
     });
     expect(f).toEqual({ plan: 'esencial', estado: 'prueba', periodoFin: '2026-10-23', complementos: ['tesoreria'] });

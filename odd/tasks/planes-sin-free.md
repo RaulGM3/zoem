@@ -19,7 +19,7 @@ Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. T
 ## Tasks
 
 - [x] T1 · S1, S2 · inline · Phase 1: catalog + pure derechos (both copies) + sincronia.spec, plus the minimum consumer changes needed to compile (PlanId users).
-- [ ] T2 · S3 · inline · Phase 2: server + rules (suscripcion.ts, expirarPruebas, validar/construir/crearEmpresa, derechosDoc, rules-tests).
+- [x] T2 · S3 · inline · Phase 2: server + rules (suscripcion.ts, expirarPruebas, validar/construir/crearEmpresa, derechosDoc, rules-tests).
 - [ ] T3 · S4, S5 · inline · Phase 3: minutes trigger + history trim.
 - [ ] T4 · S6 · inline · Phase 4: UI (bienvenida, textos-mejora/bloqueo, aviso-prueba, superuser companies).
 - [ ] T5 · S7 · inline · Phase 5: scripts/backfill-plan-tier.mjs + lib.
@@ -38,3 +38,10 @@ Source: the approved proposal (Engram #538) and decisions #529, #532 and #537. T
   - Size: about 960 changed lines (mostly specs), above the 400 heuristic, because changing the PlanId type forces every consumer to change in one unit.
 - L5 Pending for T4: "Hazte PRO" and "Esta función está en el plan Pro" copy, the "Pro" sidebar badges, and `almacenamiento()` in textos-bloqueo printing "102400 MB" (it uses decimal GB).
 - L6 T1 independent verifier: S1 PASS, S2 PASS. One blocker: expirar() still wrote estado 'activa', which would make expired trials writable Equipo companies. Pulled into T1: expirar() now writes 'vencida' and keeps periodoFin. Regression tests added (suscripcion.spec end-to-end; derechos.spec "activa never read-only"). Functions 631/631, app 3006/3008: the 2 failures are in toast.service and error.service, which someone else is editing in this working tree at the same time (not part of this change; left uncommitted).
+- L7 T1 commit 5e406f9. Native review for T1 could not run: the base ef3034f..HEAD range also holds the user's own commits (5537655 fix(errors), de189a8, which untracks firestore-debug.log with about 4.4k deleted lines). The review failed with lens_context_budget_exceeded. Plan: review each phase commit at the end in a worktree pinned to it.
+- L8 T2 implemented.
+  - The AltaEmpresa field `personas` ('1-3' | '4-10' | '11+') is optional: absent means equipo (older clients); an invalid value is rejected.
+  - TamanoEquipo, TAMANOS_EQUIPO and PLAN_POR_TAMANO live in the catalog (mirrored).
+  - suscripcionInicial(ahora, plan) uses origen 'autoservicio' (OrigenSuscripcion 'free' is removed; old docs keep 'free', which nothing reads).
+  - expirar() was already fixed in T1. The rules logic is unchanged (only a comment).
+  - Checks: functions 637/637 + tsc, rules 149/149, app planes specs 184/184, tsc app + spec clean.

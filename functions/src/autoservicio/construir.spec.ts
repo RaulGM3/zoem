@@ -4,7 +4,7 @@ import { empresaAutoservicioDoc, empresaDemoDoc, miembroAdminDoc, partirNombre }
 const ahora = new Date('2026-10-09T12:00:00Z');
 
 describe('empresaAutoservicioDoc', () => {
-  it('crea el despacho free en prueba de 14 días, creado por el usuario', () => {
+  it('crea el despacho en prueba de 14 días, creado por el usuario', () => {
     const d = empresaAutoservicioDoc(
       { nombre: 'García', tipoPersona: 'fisica', pais: 'ES', region: 'madrid', moneda: 'EUR', rubro: 'abogados', especialidad: 'Civil', zonaHoraria: 'Europe/Madrid' },
       { uid: 'u1', email: 'a@b.es', slug: 'garcia-x1', ahora },
@@ -12,9 +12,17 @@ describe('empresaAutoservicioDoc', () => {
     expect(d).toMatchObject({
       name: 'García', slug: 'garcia-x1', tipoPersona: 'fisica', ca: 'madrid', rubro: 'abogados',
       especialidad: 'Civil', email: 'a@b.es', isActive: true, status: 'active', createdBy: 'u1', autoservicio: true,
-      suscripcion: { plan: 'equipo', estado: 'prueba', complementos: [], origen: 'free' },
+      suscripcion: { plan: 'equipo', estado: 'prueba', complementos: [], origen: 'autoservicio' },
     });
     expect(d.esDemo).toBeUndefined();
+  });
+
+  it('la prueba arranca con el plan del tamaño del equipo', () => {
+    const alta = { nombre: 'García', tipoPersona: 'fisica' as const, pais: 'ES' as const, region: 'madrid', moneda: 'EUR', rubro: 'abogados' as const, zonaHoraria: 'Europe/Madrid' };
+    const ctx = { uid: 'u1', email: 'a@b.es', slug: 'g', ahora };
+    expect(empresaAutoservicioDoc({ ...alta, personas: '1-3' }, ctx).suscripcion.plan).toBe('esencial');
+    expect(empresaAutoservicioDoc({ ...alta, personas: '11+' }, ctx).suscripcion.plan).toBe('firma');
+    expect(empresaAutoservicioDoc({ ...alta, personas: '11+' }, ctx).derechos!.limites.documentosMB).toBe(1_048_576);
   });
 
   it('nace con `derechos` denormalizados para que las rules ya apliquen: plan en la prueba, solo lectura después', () => {
